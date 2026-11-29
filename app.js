@@ -138,13 +138,117 @@ function playClip(card, song, secs, from = 0, retry = true) {
 }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
+// ---------- modo live (chat da Kick vota de 1 a 10) ----------
+let LIVE = ls.get('live', null);                 // {slug, name, room}
+const lv = { open: false, votes: new Map(), es: [], rot: null, sim: null, seen: new Set(), state: '' };
+function liveCounts() {                          // {índice: votos}
+  const c = {}; for (const n of lv.votes.values()) c[n - 1] = (c[n - 1] || 0) + 1; return c;
+}
+function liveBadge() {
+  const b = $('#liveBadge'); if (!b) return;
+  b.classList.toggle('hidden', !LIVE || !lv.open);
+  if (!LIVE) return;
+  const n = lv.votes.size;
+  b.innerHTML = `<i class="dot ${lv.state}"></i>${esc(LIVE.name)} · ${lv.state === 'err' ? 'chat desconectado' : n === 1 ? '1 voto' : n + ' votos'}`;
+}
+function liveVote(id, u, n) {
+  if (!lv.open || !(n >= 1 && n <= 10)) return;
+  if (id) { if (lv.seen.has(id)) return; lv.seen.add(id); if (lv.seen.size > 3000) lv.seen.clear(); }
+  lv.votes.delete(u); lv.votes.set(u, n);        // vale o último número de cada pessoa
+  liveBadge();
+}
+function liveES() {
+  const es = new EventSource(`/api/kick?room=${LIVE.room}`);
+  es.addEventListener('ok', () => { lv.state = 'on'; liveBadge(); });
+  es.addEventListener('v', e => { try { const d = JSON.parse(e.data); liveVote(d.id, d.u, d.n); } catch {} });
+  es.addEventListener('fail', () => { lv.state = 'err'; liveBadge(); });
+  es.addEventListener('end', () => es.close());
+  return es;
+}
+function liveSim() {                             // canal "teste": um chat de mentira
+  const fav = [1 + Math.floor(Math.random() * 10), 1 + Math.floor(Math.random() * 10)];
+  const names = Array.from({ length: 45 }, (_, i) => 'viewer' + (i + 1));
+  lv.state = 'on';
+  lv.sim = setInterval(() => {
+    const u = names[Math.floor(Math.random() * names.length)];
+    const r = Math.random(), n = r < .35 ? fav[0] : r < .55 ? fav[1] : 1 + Math.floor(Math.random() * 10);
+    liveVote(null, u, n);
+  }, 350);
+}
+function liveStart() {                           // abre a votação do ano
+  liveStop(); if (!LIVE) return;
+  lv.open = true; lv.votes = new Map(); lv.state = '';
+  if (LIVE.room === 'teste') liveSim();
+  else {
+    lv.es = [liveES()];
+    lv.rot = setInterval(() => {                 // cada conexão dura ~55 s: abre a próxima antes da anterior fechar
+      const old = lv.es.shift(); lv.es.push(liveES());
+      setTimeout(() => old && old.close(), 8000);
+    }, 48000);
+  }
+  liveBadge();
+}
+function liveStop() {                            // fecha a votação (o streamer salvou ou saiu)
+  lv.open = false; clearInterval(lv.rot); clearInterval(lv.sim); lv.rot = lv.sim = null;
+  lv.es.forEach(e => e.close()); lv.es = []; liveBadge();
+}
+async function liveLookup(slug) {
+  if (slug === 'teste') return { slug: 'teste', name: 'canal teste', room: 'teste' };
+  try {                                          // direto na Kick (pelo navegador)...
+    const r = await fetch(`https://kick.com/api/v2/channels/${slug}`, { headers: { Accept: 'application/json' } });
+    if (r.status === 404) return null;
+    const d = await r.json();
+    if (d && d.chatroom) return { slug: d.slug, name: (d.user && d.user.username) || d.slug, room: String(d.chatroom.id) };
+  } catch {}
+  const r = await fetch(`/api/kick?c=${encodeURIComponent(slug)}`);   // ...ou pelo servidor do site
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('lookup');
+  const d = await r.json(); return { slug: d.slug, name: d.name, room: String(d.room) };
+}
+function liveTest(ch) {                          // confere se o chat abre de verdade
+  if (ch.room === 'teste') return Promise.resolve(true);
+  return new Promise(res => {
+    const es = new EventSource(`/api/kick?room=${ch.room}`);
+    const end = ok => { clearTimeout(t); es.close(); res(ok); };
+    const t = setTimeout(() => end(false), 12000);
+    es.addEventListener('ok', () => end(true));
+    es.addEventListener('fail', () => end(false));
+  });
+}
+function livePanel() {
+  const box = $('#livePanel'), on = !!LIVE;
+  $('#liveOff').classList.toggle('hidden', on);
+  $('#liveOn').classList.toggle('hidden', !on);
+  $('#liveToggle').classList.toggle('on', on);
+  $('#liveToggle').innerHTML = `<i class="dot ${on ? 'on' : ''}"></i>Modo live${on ? ': ' + esc(LIVE.name) : ''}`;
+  if (on) $('#liveName').textContent = LIVE.name;
+  box.dataset.ready = 1;
+}
+$('#liveToggle').onclick = () => $('#livePanel').classList.toggle('open');
+$('#liveForm').onsubmit = async e => {
+  e.preventDefault();
+  const slug = $('#liveInput').value.trim().toLowerCase().replace(/^.*kick\.com\//, '').replace(/[/?#].*$/, '').replace(/^@/, '');
+  const msg = $('#liveMsg'), btn = $('#liveForm button');
+  if (!/^[a-z0-9_-]{2,30}$/.test(slug)) { msg.textContent = 'Digite o nome do canal (ex.: gaules).'; return; }
+  btn.disabled = true; msg.textContent = 'Procurando o canal...';
+  try {
+    const ch = await liveLookup(slug);
+    if (!ch) { msg.textContent = 'Canal não encontrado na Kick.'; return; }
+    msg.textContent = 'Conectando ao chat...';
+    if (!(await liveTest(ch))) { msg.textContent = 'Achei o canal, mas não consegui abrir o chat. Tente de novo em instantes.'; return; }
+    LIVE = ch; ls.set('live', LIVE); msg.textContent = ''; $('#livePanel').classList.remove('open'); livePanel(); home();
+  } catch { msg.textContent = 'Não consegui falar com a Kick agora. Tente de novo.'; }
+  finally { btn.disabled = false; }
+};
+$('#liveOffBtn').onclick = () => { liveStop(); LIVE = null; ls.set('live', null); livePanel(); home(); };
+
 // ---------- home ----------
 function renderCats(el, active, onPick) {
   el.innerHTML = CATS.map(c => `<button data-id="${c.id}" class="${c.id === active ? 'on' : ''}">${esc(c.nome)}</button>`).join('');
   el.querySelectorAll('button').forEach(b => b.onclick = () => onPick(b.dataset.id));
 }
 function home() {
-  seq++; stopClip();
+  seq++; stopClip(); liveStop(); livePanel();
   CAT = CATS.find(c => c.id === settings.cat) || CATS[0];
   YEARS = Object.keys(CAT.years).sort();
   prog = loadProg(CAT.id);
@@ -155,6 +259,7 @@ function home() {
   $('#mNew').classList.toggle('gold', n === 0);
   $('#catInfo').textContent = `${CAT.nome}: ${CAT.ini}–${CAT.fim} · ${YEARS.length} anos · 10 músicas por ano`;
   history.replaceState(null, '', location.pathname);
+  document.body.classList.toggle('live', !!LIVE);
   show('scrHome');
 }
 function notice(go) {
@@ -185,7 +290,7 @@ $$('[data-home]').forEach(b => b.onclick = home);
 
 // ---------- ano ----------
 function cardHTML(s, i) {
-  return `<div class="card" data-i="${i}">
+  return `<div class="card" data-i="${i}">${LIVE ? `<div class="num">${i + 1}</div>` : ''}
     <div class="cover"><button class="play" aria-label="Ouvir trecho">▶</button><div class="prog"></div></div>
     <div class="info"><div class="t">${esc(s.t)}</div><div class="a">${esc(s.a)}</div>
       <button class="save">Salvar</button><div class="na"></div></div></div>`;
@@ -193,7 +298,7 @@ function cardHTML(s, i) {
 async function startYear(i) {
   const my = ++seq; stopClip();
   yi = i; const y = YEARS[yi], songs = CAT.years[y];
-  show('scrGame');
+  show('scrGame'); liveStart();
   history.replaceState(null, '', `#/${CAT.id}/${y}`);
   $('#prevYear').disabled = yi === 0;
   $('#fast').checked = settings.fast;
@@ -247,6 +352,7 @@ $('#mute').onclick = () => { settings.muted = !settings.muted; if (clip && clip.
 // ---------- salvar + ranking do ano ----------
 async function save(j) {
   seq++; stopClip();
+  const chat = LIVE ? liveCounts() : null; liveStop();   // a votação do chat fecha quando o streamer salva
   const y = YEARS[yi], prevI = prog.picks[y];
   const prev = prevI !== undefined ? CAT.years[y][prevI].k : null;
   prog.picks[y] = j; saveProg();
@@ -256,21 +362,23 @@ async function save(j) {
       body: JSON.stringify({ cat: CAT.id, year: +y, song: CAT.years[y][j].k, prev }) });
     const d = await r.json(); counts = d.disabled || !d.counts ? null : byIndex(y, d.counts);
   } catch {}
-  showResult(y, j, counts);
+  showResult(y, j, chat && Object.keys(chat).length ? chat : counts, !!(chat && Object.keys(chat).length));
 }
 function pctMap(counts) {
   const tot = Object.values(counts || {}).reduce((a, b) => a + Math.max(0, b), 0);
   return { tot, pct: i => tot ? (100 * Math.max(0, counts[i] || 0) / tot) : 0 };
 }
 function fmtPct(p) { return (p >= 10 || p === 0 ? p.toFixed(0) : p.toFixed(1)).replace('.', ',') + '%'; }
-function showResult(y, mine, counts) {
+function showResult(y, mine, counts, isChat = false) {
   const songs = CAT.years[y], { tot, pct } = pctMap(counts);
   const best = counts ? Math.max(...songs.map((_, i) => pct(i))) : -1;
   // a mais salva pela galera (em empate, fica a primeira da lista)
   const topI = counts && best > 0 ? songs.findIndex((_, i) => pct(i) === best) : -1;
-  $('#resultSub').textContent = `${y} · clique para continuar`;
+  $('#resultTitle').textContent = isChat ? 'Votos do chat' : 'Ranking geral';
+  $('#resultSub').textContent = isChat ? `${y} · o streamer salvou a ${mine + 1} · clique para continuar`
+    : `${y}${LIVE ? ' · ninguém do chat votou' : ''} · clique para continuar`;
   $('#resultGrid').innerHTML = songs.map((s, i) => `<div class="card in${i === mine ? ' mine' : ''}${i === topI ? ' top' : ''}">
-      <div class="cover" data-pct="${counts ? fmtPct(pct(i)) : (i === mine ? '✓' : '')}"><button class="play" aria-hidden="true" tabindex="-1">▶</button><div class="prog"></div></div>
+      ${LIVE ? `<div class="num">${i + 1}</div>` : ''}${LIVE && i === mine ? '<div class="pick">Streamer</div>' : ''}<div class="cover" data-pct="${counts ? fmtPct(pct(i)) : (i === mine ? '✓' : '')}"><button class="play" aria-hidden="true" tabindex="-1">▶</button><div class="prog"></div></div>
       <div class="info"><div class="t">${esc(s.t)}</div><div class="a">${esc(s.a)}</div></div></div>`).join('');
   const cards = $$('#resultGrid .card');
   cards.forEach((c, i) => {

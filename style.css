@@ -132,3 +132,24 @@ body:not(.on-home) .bg{opacity:.18}
 .result .cover .play{display:none}
 .result .cover .prog{z-index:2}
 .result .card.playing .cover{border-color:var(--gold)}
+/* modo live */
+.live-panel{position:fixed;right:16px;bottom:16px;z-index:30;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:10px;max-width:calc(100vw - 32px)}
+.live-toggle{display:flex;align-items:center;gap:8px;border:1px solid #fff9;border-radius:30px;padding:8px 16px;background:rgba(0,0,0,.65);color:var(--gold);font-size:18px}
+.live-toggle.on{border-color:#53fc18}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#777;flex:none}
+.dot.on{background:#53fc18;box-shadow:0 0 6px #53fc18}
+.dot.err{background:#e5484d}
+.live-box{display:none;width:340px;max-width:100%;background:rgba(15,13,11,.96);border:1px solid var(--line);border-radius:10px;padding:16px 18px;font-family:system-ui,sans-serif;font-size:14px;line-height:1.45;color:var(--txt);box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.live-panel.open .live-box{display:block}
+.live-box h3{margin:0 0 8px;color:var(--gold);font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:26px;letter-spacing:.02em}
+.live-box p{margin:0 0 10px;color:var(--mut)}
+.live-box b{color:var(--txt)}
+.live-box form{display:flex;flex-direction:column;gap:8px}
+.live-box input{background:#0d0b0a;border:1px solid var(--line);border-radius:6px;color:var(--txt);padding:10px 12px;font-size:15px}
+.live-box input:focus{outline:none;border-color:var(--gold)}
+.live-box .btn{font-size:19px;width:100%}
+.live-msg{min-height:1em;margin:8px 0 0!important;color:var(--gold2)!important}
+.card .num{text-align:center;font-family:'Bebas Neue',sans-serif;color:var(--gold);font-size:clamp(26px,2.6vw,36px);line-height:1;margin-bottom:4px;text-shadow:0 2px 8px #000}
+.result .card .pick{position:absolute;top:34px;left:50%;transform:translateX(-50%);z-index:2;background:var(--gold);color:#1a1300;font-size:15px;padding:2px 10px;border-radius:4px;text-transform:uppercase;white-space:nowrap}
+.live-badge{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;border:1px solid #fff6;border-radius:30px;padding:7px 14px;background:rgba(0,0,0,.65);color:var(--txt);font-family:system-ui,sans-serif;font-size:14px;z-index:20;white-space:nowrap}
+@media (max-width:700px){.live-panel{right:10px;bottom:10px}.live-toggle{font-size:16px;padding:7px 13px}.live-badge{bottom:66px}}

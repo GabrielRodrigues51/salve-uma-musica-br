@@ -32,6 +32,23 @@
     </div>
     <p class="cat-info" id="catInfo"></p>
   </div>
+  <div class="live-panel" id="livePanel">
+    <button class="live-toggle" id="liveToggle"><i class="dot"></i>Modo live</button>
+    <div class="live-box">
+      <h3>Modo live</h3>
+      <div id="liveOff">
+        <p>Para streamers: conecte o chat do seu canal da Kick. Cada música ganha um número, e o chat vota digitando de 1 a 10. Vale o último número de cada pessoa, até você salvar.</p>
+        <p>Os votos do chat aparecem só na sua tela e não entram nas porcentagens do site. Para experimentar sem live, use o canal <b>teste</b>.</p>
+        <form id="liveForm" autocomplete="off"><input id="liveInput" placeholder="nome do canal na Kick" maxlength="60" spellcheck="false"><button class="btn gold" type="submit">Conectar ao chat</button></form>
+        <p class="live-msg" id="liveMsg"></p>
+      </div>
+      <div id="liveOn" class="hidden">
+        <p>Conectado ao chat de <b id="liveName"></b>.</p>
+        <p>Em cada ano a votação abre sozinha. Quando você salvar, aparecem as porcentagens do chat.</p>
+        <button class="btn" id="liveOffBtn">Desconectar</button>
+      </div>
+    </div>
+  </div>
 </section>
 
 <!-- ESCOLHER ANO -->
@@ -52,12 +69,13 @@
   <p class="hint" id="hint"></p>
   <button class="prev" id="prevYear">← Ano anterior</button>
   <button class="mute" id="mute" aria-label="Som">🔊</button>
+  <div class="live-badge hidden" id="liveBadge"></div>
 </section>
 
 <!-- RESULTADO DO ANO -->
 <section id="scrResult" class="screen hidden">
   <button class="icon close" data-home aria-label="Fechar">✕</button>
-  <h2 class="rank-title">Ranking geral</h2>
+  <h2 class="rank-title" id="resultTitle">Ranking geral</h2>
   <p class="sub center" id="resultSub">Clique para continuar</p>
   <div class="grid result" id="resultGrid"></div>
 </section>
