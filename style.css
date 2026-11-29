@@ -177,3 +177,6 @@ body.live .result .card.chattop.mine .cover{border-color:var(--gold);box-shadow:
 .pix-qr svg{display:block;width:100%;height:auto}
 .donate-box .btn{font-size:19px;margin-top:4px}
 @media (max-width:700px){.donate-btn{left:10px;bottom:10px;font-size:16px;padding:7px 13px}}
+.donate-box p.author{margin:-2px 0 10px;font-size:13px;color:var(--mut);letter-spacing:.02em}
+.donate-box p.author span{color:var(--gold)}
+.donate-box p.author b{color:var(--gold);font-weight:600}
