@@ -167,3 +167,13 @@ body.live .result .card.chattop .cover{border-color:#53fc18;box-shadow:0 0 0 4px
 body.live .result .card.chattop.mine .cover{border-color:var(--gold);box-shadow:0 0 0 4px rgba(83,252,24,.45)}
 .live-badge{position:fixed;left:14px;top:62px;display:flex;align-items:center;gap:8px;border:1px solid #fff6;border-radius:30px;padding:7px 14px;background:rgba(0,0,0,.65);color:var(--txt);font-family:system-ui,sans-serif;font-size:14px;z-index:20;white-space:nowrap}
 @media (max-width:700px){.live-panel{right:10px;bottom:10px}.live-toggle{font-size:16px;padding:7px 13px}.live-badge{top:auto;bottom:66px;left:50%;transform:translateX(-50%)}}
+/* apoie o projeto (pix) */
+.donate-btn{position:fixed;left:16px;bottom:16px;z-index:30;display:flex;align-items:center;gap:9px;border:1px solid #fff9;border-radius:34px;padding:10px 20px;background:rgba(0,0,0,.72);color:var(--gold);font-size:23px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.donate-btn:hover{border-color:var(--gold)}
+.donate-btn .heart{color:#ff5a6e;font-family:system-ui,sans-serif;font-size:.8em}
+.donate-box{position:relative;max-width:380px;text-align:center}
+.donate-close{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:1px solid #fff6;background:transparent;color:var(--txt);font-family:system-ui;font-size:14px}
+.pix-qr{width:220px;max-width:70vw;margin:6px auto 12px;background:#fff;border-radius:10px;padding:8px}
+.pix-qr svg{display:block;width:100%;height:auto}
+.donate-box .btn{font-size:19px;margin-top:4px}
+@media (max-width:700px){.donate-btn{left:10px;bottom:10px;font-size:16px;padding:7px 13px}}

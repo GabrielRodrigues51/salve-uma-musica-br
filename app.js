@@ -242,6 +242,17 @@ $('#liveForm').onsubmit = async e => {
 };
 $('#liveOffBtn').onclick = () => { liveStop(); LIVE = null; ls.set('live', null); livePanel(); home(); };
 
+// ---------- apoie o projeto (pix) ----------
+$('#donateBtn').onclick = () => $('#donate').classList.remove('hidden');
+$('#donateClose').onclick = () => $('#donate').classList.add('hidden');
+$('#donate').onclick = e => { if (e.target.id === 'donate') $('#donate').classList.add('hidden'); };
+$('#pixCopy').onclick = async () => {
+  const code = $('#pixCopy').dataset.pix;
+  try { await navigator.clipboard.writeText(code); }
+  catch { const t = document.createElement('textarea'); t.value = code; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+  toast('Código Pix copiado! Cole na área Pix do seu banco.');
+};
+
 // ---------- home ----------
 function renderCats(el, active, onPick) {
   el.innerHTML = CATS.map(c => `<button data-id="${c.id}" class="${c.id === active ? 'on' : ''}">${esc(c.nome)}</button>`).join('');
