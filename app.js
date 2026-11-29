@@ -220,7 +220,7 @@ function livePanel() {
   $('#liveOff').classList.toggle('hidden', on);
   $('#liveOn').classList.toggle('hidden', !on);
   $('#liveToggle').classList.toggle('on', on);
-  $('#liveToggle').innerHTML = `<i class="dot ${on ? 'on' : ''}"></i>Modo live${on ? ': ' + esc(LIVE.name) : ''}`;
+  $('#liveToggle').innerHTML = `<i class="dot ${on ? 'on' : ''}"></i><i class="kick" aria-label="Kick"></i>Modo live${on ? ': ' + esc(LIVE.name) : ''}`;
   if (on) $('#liveName').textContent = LIVE.name;
   box.dataset.ready = 1;
 }
@@ -272,9 +272,9 @@ function notice(go) {
 $('#mNew').onclick = () => notice(newGame);
 function newGame() {
   if (Object.keys(prog.picks).length && !confirm('Começar de novo? Suas escolhas desta categoria serão apagadas (os votos já enviados continuam no ranking).')) return;
-  prog = { picks: {} }; saveProg(); startYear(0);
+  prog = { picks: {} }; saveProg(); startYear(0, true);
 }
-$('#mContinue').onclick = () => notice(() => { const i = YEARS.findIndex(y => !(y in prog.picks)); startYear(i < 0 ? 0 : i); });
+$('#mContinue').onclick = () => notice(() => { const i = YEARS.findIndex(y => !(y in prog.picks)); startYear(i < 0 ? 0 : i, true); });
 $('#mYear').onclick = () => notice(chooseYear);
 function chooseYear() {
   $('#yearsSub').textContent = CAT.nome;
@@ -282,7 +282,7 @@ function chooseYear() {
     const p = prog.picks[y];
     return `<button data-i="${i}" class="${p !== undefined ? 'done' : ''}">${y}${p !== undefined ? `<small>${esc(CAT.years[y][p].t)}</small>` : ''}</button>`;
   }).join('');
-  $$('#years button').forEach(b => b.onclick = () => startYear(+b.dataset.i));
+  $$('#years button').forEach(b => b.onclick = () => startYear(+b.dataset.i, true));
   show('scrYears');
 }
 $('#mRank').onclick = () => rankings(CAT.id);
@@ -295,7 +295,7 @@ function cardHTML(s, i) {
     <div class="info"><div class="t">${esc(s.t)}</div><div class="a">${esc(s.a)}</div>
       <button class="save">Salvar</button><div class="na"></div></div></div>`;
 }
-async function startYear(i) {
+async function startYear(i, first = false) {   // first: veio do menu (abre com 1 s a mais)
   const my = ++seq; stopClip();
   yi = i; const y = YEARS[yi], songs = CAT.years[y];
   show('scrGame'); liveStart();
@@ -325,7 +325,8 @@ async function startYear(i) {
   // intro do ano
   const intro = $('#yearIntro');
   intro.textContent = y; intro.classList.remove('show'); void intro.offsetWidth;
-  if (!settings.fast) { intro.classList.add('show'); await wait(2300); }
+  intro.classList.toggle('slow', first);
+  if (!settings.fast) { intro.classList.add('show'); await wait(first ? 3300 : 2300); }
   if (my !== seq) return;
   $('#yearTitle').classList.add('show');
   if (settings.fast) { revealAll(cards); $('#hint').textContent = 'Clique no ▶ para ouvir 20 segundos de cada música.'; return; }
@@ -374,11 +375,18 @@ function showResult(y, mine, counts, isChat = false) {
   const best = counts ? Math.max(...songs.map((_, i) => pct(i))) : -1;
   // a mais salva pela galera (em empate, fica a primeira da lista)
   const topI = counts && best > 0 ? songs.findIndex((_, i) => pct(i) === best) : -1;
+  const tags = i => {                    // no modo live: quem o streamer salvou e a(s) mais votada(s) do chat
+    if (!LIVE) return '';
+    const t = [];
+    if (i === mine) t.push('<span>Streamer</span>');
+    if (isChat && best > 0 && pct(i) === best) t.push('<span class="chat">Chat</span>');
+    return t.length ? `<div class="tags">${t.join('')}</div>` : '';
+  };
   $('#resultTitle').textContent = isChat ? 'Votos do chat' : 'Ranking geral';
   $('#resultSub').textContent = isChat ? `${y} · o streamer salvou a ${mine + 1} · clique para continuar`
     : `${y}${LIVE ? ' · ninguém do chat votou' : ''} · clique para continuar`;
-  $('#resultGrid').innerHTML = songs.map((s, i) => `<div class="card in${i === mine ? ' mine' : ''}${i === topI ? ' top' : ''}">
-      ${LIVE ? `<div class="num">${i + 1}</div>` : ''}${LIVE && i === mine ? '<div class="pick">Streamer</div>' : ''}<div class="cover" data-pct="${counts ? fmtPct(pct(i)) : (i === mine ? '✓' : '')}"><button class="play" aria-hidden="true" tabindex="-1">▶</button><div class="prog"></div></div>
+  $('#resultGrid').innerHTML = songs.map((s, i) => `<div class="card in${i === mine ? ' mine' : ''}${i === topI ? ' top' : ''}${isChat && best > 0 && pct(i) === best ? ' chattop' : ''}">
+      ${LIVE ? `<div class="num">${i + 1}</div>` : ''}<div class="cover" data-pct="${counts ? fmtPct(pct(i)) : (i === mine ? '✓' : '')}">${tags(i)}<button class="play" aria-hidden="true" tabindex="-1">▶</button><div class="prog"></div></div>
       <div class="info"><div class="t">${esc(s.t)}</div><div class="a">${esc(s.a)}</div></div></div>`).join('');
   const cards = $$('#resultGrid .card');
   cards.forEach((c, i) => {
@@ -411,7 +419,7 @@ function done(shared) {
   }).join('');
   $$('#picks li').forEach(li => {
     const y = li.dataset.y; track(CAT.years[y][p[y]]).then(d => { if (d && d.cover) li.querySelector('img').src = d.cover; });
-    if (!shared) li.onclick = () => startYear(YEARS.indexOf(y));
+    if (!shared) li.onclick = () => startYear(YEARS.indexOf(y), true);
   });
   if (!shared) history.replaceState(null, '', `#/${CAT.id}/fim`);
   show('scrDone');

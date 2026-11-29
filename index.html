@@ -33,18 +33,18 @@
     <p class="cat-info" id="catInfo"></p>
   </div>
   <div class="live-panel" id="livePanel">
-    <button class="live-toggle" id="liveToggle"><i class="dot"></i>Modo live</button>
+    <button class="live-toggle" id="liveToggle"><i class="dot"></i><i class="kick" aria-label="Kick"></i>Modo live</button>
     <div class="live-box">
-      <h3>Modo live</h3>
+      <h3><i class="kick" aria-label="Kick"></i>Modo live</h3>
       <div id="liveOff">
         <p>Para streamers: conecte o chat do seu canal da Kick. Cada música ganha um número, e o chat vota digitando de 1 a 10. Vale o último número de cada pessoa, até você salvar.</p>
-        <p>Os votos do chat aparecem só na sua tela e não entram nas porcentagens do site. Para experimentar sem live, use o canal <b>teste</b>.</p>
+        <p>O streamer vota salvando a música, e cada pessoa do chat vale um voto, contado à parte. Assim que você salvar, aparecem as porcentagens do chat na tela, para toda a live ver.</p>
         <form id="liveForm" autocomplete="off"><input id="liveInput" placeholder="nome do canal na Kick" maxlength="60" spellcheck="false"><button class="btn gold" type="submit">Conectar ao chat</button></form>
         <p class="live-msg" id="liveMsg"></p>
       </div>
       <div id="liveOn" class="hidden">
         <p>Conectado ao chat de <b id="liveName"></b>.</p>
-        <p>Em cada ano a votação abre sozinha. Quando você salvar, aparecem as porcentagens do chat.</p>
+        <p>Em cada ano a votação abre sozinha. Você vota salvando a música, e o chat vota pelo número. Quando você salvar, aparecem as porcentagens do chat, para toda a live ver.</p>
         <button class="btn" id="liveOffBtn">Desconectar</button>
       </div>
     </div>
@@ -106,7 +106,8 @@
 <div id="notice" class="notice hidden">
   <div class="notice-box">
     <h3>Antes de começar</h3>
-    <p>As músicas de <b id="noticeCat"></b> foram escolhidas a dedo, ano a ano, a partir de rankings, rádios e streaming. O projeto ainda está em fase inicial: se sentir falta de alguma música, notar um ano trocado ou um trecho que não tocou, é normal. A lista vai sendo ajustada com o tempo.</p>
+    <p>As músicas de <b id="noticeCat"></b> foram escolhidas a dedo, ano a ano, a partir de rankings, rádios e streaming. Este ainda é um projeto inicial: se sentir falta de alguma música, é normal. Afinal, são só 10 por ano. A lista vai sendo ajustada com o tempo.</p>
+    <p>Estamos finalizando algumas novidades. No <b>Modo live</b>, o chat da Kick também participa: cada pessoa vale um voto por ano. E em breve chega o <b>Mata-mata</b>: suas músicas salvas, de anos diferentes, se enfrentam até a grande final.</p>
     <p class="small">Cada música toca 5 segundos assim que aparece. Clique no ▶ para ouvir 20 segundos.</p>
     <div class="row-btns"><button class="btn gold" id="noticeGo">Continuar</button><button class="btn" id="noticeBack">Voltar</button></div>
   </div>
