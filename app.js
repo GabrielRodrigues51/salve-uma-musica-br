@@ -224,7 +224,9 @@ function livePanel() {
   if (on) $('#liveName').textContent = LIVE.name;
   box.dataset.ready = 1;
 }
-$('#liveToggle').onclick = () => $('#livePanel').classList.toggle('open');
+$('#liveToggle').onclick = () => $('#livePanel').classList.add('open');
+$('#liveClose').onclick = () => $('#livePanel').classList.remove('open');
+$('#livePanel').onclick = e => { if (e.target.id === 'livePanel') $('#livePanel').classList.remove('open'); };
 $('#liveForm').onsubmit = async e => {
   e.preventDefault();
   const slug = $('#liveInput').value.trim().toLowerCase().replace(/^.*kick\.com\//, '').replace(/[/?#].*$/, '').replace(/^@/, '');
