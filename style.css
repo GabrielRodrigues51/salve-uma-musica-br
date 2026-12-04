@@ -248,3 +248,13 @@ body.portal #scrHome .title,#scrHome .title.small{font-size:clamp(36px,min(5.6vw
 #scrHome .donate-btn,#scrHome .live-toggle{font-size:clamp(18px,1.15vw,25px);padding:clamp(7px,.5vw,11px) clamp(16px,1.1vw,24px)}
 @media (max-width:900px){.mode-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:760px){.mode-tab{font-size:15px;padding:8px 13px}.mc-d{display:none}.mode-card{padding:16px 10px}}
+/* abas menores: na entrada (os cartões já mostram os modos) e ainda menores dentro de um modo, para os gêneros terem destaque */
+body.portal .mode-tab{font-size:clamp(15px,.95vw,21px);padding:clamp(7px,.45vw,10px) clamp(14px,.9vw,20px)}
+body.portal .mode-tab svg{width:clamp(14px,.9vw,19px);height:clamp(14px,.9vw,19px)}
+body:not(.portal) .mode-tab{font-size:clamp(13px,.78vw,17px);padding:clamp(5px,.35vw,8px) clamp(11px,.75vw,16px);gap:6px}
+body:not(.portal) .mode-tab svg{width:clamp(12px,.75vw,16px);height:clamp(12px,.75vw,16px)}
+body:not(.portal) .mode-tab .tag{font-size:8px;padding:1px 5px;top:-7px}
+body:not(.portal) .mode-tab[data-tip]::after{font-size:clamp(12px,.75vw,15px)}
+body:not(.portal) #scrHome .cats{margin-top:clamp(14px,1.1vw,22px)}
+body:not(.portal) #scrHome .cats button{font-size:clamp(20px,1.45vw,32px);padding:clamp(10px,.7vw,15px) clamp(18px,1.3vw,28px);min-width:clamp(120px,8.5vw,190px)}
+@media (max-width:760px){body.portal .mode-tab{font-size:13px;padding:6px 11px}body:not(.portal) .mode-tab{font-size:12px;padding:5px 9px}body:not(.portal) #scrHome .cats button{font-size:17px;padding:7px 12px;min-width:0}}

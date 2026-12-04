@@ -300,8 +300,14 @@ const MODES = [
   { id: 'albuns', t: 'Álbuns', st: 'Em breve', d: 'Os álbuns que marcaram a música, brasileiros e gringos, frente a frente até o melhor álbum.' },
 ];
 const INTL = ['Pop', 'Hip Hop / Rap', 'Rock', 'Eletrônica', 'R&B', 'Country', 'Latina'];
+function nav(url, push) {                       // histórico do navegador: o botão voltar anda pelas telas do site
+  const cur = location.pathname + location.hash;
+  if (url === cur) return;
+  push ? history.pushState(null, '', url) : history.replaceState(null, '', url);
+}
 function pickMode(id) {
   if (SOON[id] && id !== 'intl') return openSoon(SOON[id]);
+  if (MODE !== id) nav(location.pathname + (id === 'brasil' ? '#/brasil' : '#/internacional'), true);
   MODE = id; home();
 }
 function renderModes() {
@@ -345,7 +351,7 @@ function home() {
   $('#mContinue').textContent = `Continuar (${n}/${YEARS.length})`;
   $('#mNew').classList.toggle('gold', n === 0);
   $('#catInfo').textContent = `${CAT.nome}: ${CAT.ini}–${CAT.fim} · ${YEARS.length} anos · 10 músicas por ano`;
-  history.replaceState(null, '', location.pathname + (br ? '#/brasil' : intl ? '#/internacional' : ''));
+  nav(location.pathname + (br ? '#/brasil' : intl ? '#/internacional' : ''), false);
   document.body.classList.toggle('live', !!LIVE);
   document.body.classList.toggle('portal', !MODE);
   show('scrHome');
@@ -365,6 +371,7 @@ function newGame() {
 $('#mContinue').onclick = () => notice(() => { const i = YEARS.findIndex(y => !(y in prog.picks)); startYear(i < 0 ? 0 : i, true); });
 $('#mYear').onclick = () => notice(chooseYear);
 function chooseYear() {
+  nav(`${location.pathname}#/${CAT.id}/anos`, true);
   $('#yearsSub').textContent = CAT.nome;
   $('#years').innerHTML = YEARS.map((y, i) => {
     const p = prog.picks[y];
@@ -388,7 +395,7 @@ async function startYear(i, first = false) {   // first: veio do menu (abre com 
   const my = ++seq; stopClip();
   yi = i; const y = YEARS[yi], songs = CAT.years[y];
   show('scrGame'); liveStart();
-  history.replaceState(null, '', `#/${CAT.id}/${y}`);
+  nav(`${location.pathname}#/${CAT.id}/${y}`, first);
   $('#prevYear').disabled = yi === 0;
   $('#fast').checked = settings.fast;
   $('#mute').textContent = settings.muted ? '🔇' : '🔊';
@@ -516,7 +523,7 @@ function done(shared) {
     const y = li.dataset.y; track(CAT.years[y][p[y]]).then(d => { if (d && d.cover) li.querySelector('img').src = d.cover; });
     if (!shared) li.onclick = () => startYear(YEARS.indexOf(y), true);
   });
-  if (!shared) history.replaceState(null, '', `#/${CAT.id}/fim`);
+  if (!shared) nav(`${location.pathname}#/${CAT.id}/fim`, true);
   show('scrDone');
 }
 $('#doneRank').onclick = () => rankings(CAT.id);
@@ -541,7 +548,7 @@ async function rankings(id) {
   CAT = CATS.find(c => c.id === id); YEARS = Object.keys(CAT.years).sort(); prog = loadProg(CAT.id);
   renderCats($('#rankCats'), id, rankings);
   show('scrRank');
-  history.replaceState(null, '', `#/${id}/rankings`);
+  nav(`${location.pathname}#/${id}/rankings`, !/\/rankings$/.test(location.hash));
   $('#decades').innerHTML = ''; $('#yearlist').innerHTML = ''; $('#rankSub').textContent = 'Carregando…';
   let data = null;
   try { const r = await fetch(`/api/stats?cat=${id}&years=${YEARS.join(',')}`); const d = await r.json(); data = d.disabled ? null : d.data; } catch {}
@@ -583,12 +590,13 @@ function route() {
   settings.cat = id; saveSettings();
   CAT = c; YEARS = Object.keys(c.years).sort(); prog = loadProg(id);
   if (a === 'rankings') return rankings(id);
+  if (a === 'anos') return chooseYear();
   if (a === 'lista' && b) return done(decode(b));
   if (a === 'fim') return done();
   if (a && YEARS.includes(a)) return home();   // não toca áudio sem clique: volta para a home da categoria
   home();
 }
-window.addEventListener('hashchange', () => { if (!route._self) route(); });
+window.addEventListener('popstate', () => route());   // voltar/avançar do navegador
 // a lista de músicas fica em /catalog.json (raiz do repositório); /data/catalog.json é o reserva
 fetch('/catalog.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; return r.json(); })
   .catch(() => fetch('/data/catalog.json', { cache: 'no-cache' }).then(r => r.json()))
