@@ -155,7 +155,23 @@ function liveVote(id, u, n) {
   if (!lv.open || !(n >= 1 && n <= 10)) return;
   if (id) { if (lv.seen.has(id)) return; lv.seen.add(id); if (lv.seen.size > 3000) lv.seen.clear(); }
   lv.votes.delete(u); lv.votes.set(u, n);        // vale o último número de cada pessoa
-  liveBadge();
+  liveBadge(); liveMeters();
+}
+let meterRaf = 0;
+function liveMeters() {                          // porcentagem do chat ao vivo embaixo de cada música
+  if (meterRaf) return;
+  meterRaf = requestAnimationFrame(() => {
+    meterRaf = 0;
+    const c = liveCounts(), tot = lv.votes.size, best = Math.max(0, ...Object.values(c));
+    $$('#grid .card').forEach((card, i) => {
+      const m = card.querySelector('.meter'); if (!m) return;
+      const n = c[i] || 0, p = tot ? 100 * n / tot : 0;
+      m.querySelector('.fill').style.width = p.toFixed(1) + '%';
+      m.querySelector('.mv').textContent = n === 1 ? '1 voto' : n + ' votos';
+      m.querySelector('.mp').textContent = fmtPct(p);
+      m.classList.toggle('lead', n > 0 && n === best);
+    });
+  });
 }
 function liveES() {
   const es = new EventSource(`/api/kick?room=${LIVE.room}`);
@@ -306,7 +322,8 @@ function cardHTML(s, i) {
   return `<div class="card" data-i="${i}">${LIVE ? `<div class="num">${i + 1}</div>` : ''}
     <div class="cover"><button class="play" aria-label="Ouvir trecho">▶</button><div class="prog"></div></div>
     <div class="info"><div class="t">${esc(s.t)}</div><div class="a">${esc(s.a)}</div>
-      <button class="save">Salvar</button><div class="na"></div></div></div>`;
+      <button class="save">Salvar</button><div class="na"></div>
+      ${LIVE ? '<div class="meter"><div class="bar"><div class="fill"></div></div><div class="mt"><span class="mv">0 votos</span><span class="mp">0%</span></div></div>' : ''}</div></div>`;
 }
 async function startYear(i, first = false) {   // first: veio do menu (abre com 1 s a mais)
   const my = ++seq; stopClip();
@@ -319,7 +336,7 @@ async function startYear(i, first = false) {   // first: veio do menu (abre com 
   $('#yearTitle').textContent = y; $('#yearTitle').classList.remove('show');
   $('#hint').textContent = '';
   const grid = $('#grid'); grid.innerHTML = songs.map(cardHTML).join('');
-  const cards = $$('#grid .card');
+  const cards = $$('#grid .card'); liveMeters();
   songs.forEach((s, j) => {
     const c = cards[j];
     track(s).then(d => {
@@ -396,8 +413,10 @@ function showResult(y, mine, counts, isChat = false) {
     return t.length ? `<div class="tags">${t.join('')}</div>` : '';
   };
   $('#resultTitle').textContent = isChat ? 'Votos do chat' : 'Ranking geral';
-  $('#resultSub').textContent = isChat ? `${y} · o streamer salvou a ${mine + 1} · clique para continuar`
-    : `${y}${LIVE ? ' · ninguém do chat votou' : ''} · clique para continuar`;
+  $('#resultSub').textContent = isChat ? `${y} · o streamer salvou a ${mine + 1} · ${tot === 1 ? '1 voto' : tot + ' votos'} no chat`
+    : `${y}${LIVE ? ' · ninguém do chat votou' : ''}`;
+  const nx = nextYearIndex();
+  $('#nextBtn').textContent = nx >= 0 ? `Próximo ano (${YEARS[nx]}) →` : 'Ver minha lista →';
   $('#resultGrid').innerHTML = songs.map((s, i) => `<div class="card in${i === mine ? ' mine' : ''}${i === topI ? ' top' : ''}${isChat && best > 0 && pct(i) === best ? ' chattop' : ''}">
       ${LIVE ? `<div class="num">${i + 1}</div>` : ''}<div class="cover" data-pct="${counts ? fmtPct(pct(i)) : (i === mine ? '✓' : '')}">${tags(i)}<button class="play" aria-hidden="true" tabindex="-1">▶</button><div class="prog"></div></div>
       <div class="info"><div class="t">${esc(s.t)}</div><div class="a">${esc(s.a)}</div></div></div>`).join('');
@@ -409,14 +428,13 @@ function showResult(y, mine, counts, isChat = false) {
   // toca 20 s da música que a galera mais salvou
   if (topI >= 0) { const s = songs[topI]; setTimeout(() => { if (!$('#scrResult').classList.contains('hidden')) playClip(cards[topI], s, CLIP_FULL, Math.max(0, Math.min((s.o || 0) - 3, 10))); }, 600); }
 }
-$('#scrResult').onclick = e => {
-  if (e.target.closest('[data-home]')) return;
+function nextYearIndex() {                       // próximo ano ainda não jogado (ou o seguinte); -1 = acabou
   const next = YEARS.findIndex((y, i) => i > yi && !(y in prog.picks));
-  if (next >= 0) startYear(next);
-  else if (YEARS.every(y => y in prog.picks)) done();
-  else if (yi + 1 < YEARS.length) startYear(yi + 1);
-  else done();
-};
+  if (next >= 0) return next;
+  if (YEARS.every(y => y in prog.picks)) return -1;
+  return yi + 1 < YEARS.length ? yi + 1 : -1;
+}
+$('#nextBtn').onclick = () => { const nx = nextYearIndex(); nx >= 0 ? startYear(nx) : done(); };
 
 // ---------- fim ----------
 function encode(p) { return YEARS.map(y => (y in p ? String(p[y]) : '-')).join(''); }
