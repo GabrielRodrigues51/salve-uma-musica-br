@@ -18,15 +18,34 @@ async function channel(slug) {
   return { slug: d.slug, name: (d.user && d.user.username) || d.slug, room: d.chatroom.id, live: !!d.livestream };
 }
 
-async function token() {
-  const r = await fetch('https://web.kick.com/api/v1/realtime/auth/connection', {
-    method: 'POST',
-    headers: { 'User-Agent': UA, 'Content-Type': 'application/json', Accept: 'application/json', 'x-app-platform': 'web' },
-    body: JSON.stringify({ client_id: 'sum' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) }),
-  });
-  if (!r.ok) throw new Error('token ' + r.status);
-  const t = (await r.json())?.data?.token;
-  if (!t) throw new Error('token vazio');
+import { enabled as redisOn, pipeline } from './_redis.js';
+const BROWSER = {
+  'User-Agent': UA, Accept: 'application/json, text/plain, */*', 'Accept-Language': 'pt-BR,pt;q=0.9,en;q=0.8',
+  'Content-Type': 'application/json', 'x-app-platform': 'web', Origin: 'https://kick.com', Referer: 'https://kick.com/',
+  'sec-ch-ua': '"Chromium";v="124", "Google Chrome";v="124", "Not-A.Brand";v="99"', 'sec-ch-ua-mobile': '?0', 'sec-ch-ua-platform': '"Windows"',
+  'sec-fetch-dest': 'empty', 'sec-fetch-mode': 'cors', 'sec-fetch-site': 'same-site',
+};
+let memTok = null;                         // token reaproveitado: a Kick bloqueia quando pedimos token demais
+async function fetchToken(log) {
+  const body = JSON.stringify({ client_id: 'sum' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) });
+  const tries = [BROWSER, { 'User-Agent': UA, 'Content-Type': 'application/json', Accept: 'application/json', 'x-app-platform': 'web' }];
+  for (const headers of tries) {
+    try {
+      const r = await fetch('https://web.kick.com/api/v1/realtime/auth/connection', { method: 'POST', headers, body });
+      const txt = await r.text();
+      if (log) log.push({ status: r.status, body: txt.slice(0, 160) });
+      if (r.ok) { const t = JSON.parse(txt)?.data?.token; if (t) return t; }
+    } catch (e) { if (log) log.push({ error: String(e.message || e) }); }
+  }
+  throw new Error('token ' + (log && log.length ? (log[log.length - 1].status || 'erro') : 'erro'));
+}
+async function token(log) {
+  const now = Date.now();
+  if (memTok && memTok.exp > now) return memTok.t;
+  if (redisOn) { try { const [t] = await pipeline([['GET', 'kick:tok']]); if (t) { memTok = { t, exp: now + 60000 }; return t; } } catch {} }
+  const t = await fetchToken(log);
+  memTok = { t, exp: now + 30 * 60000 };
+  if (redisOn) { try { await pipeline([['SET', 'kick:tok', t, 'EX', '2100']]); } catch {} }
   return t;
 }
 
@@ -43,6 +62,11 @@ export default async function handler(req, res) {
     } catch (e) { return res.status(502).json({ error: String(e.message || e) }); }
   }
 
+  if (q.diag !== undefined) {               // diagnóstico: /api/kick?diag=1
+    const log = []; let ok = false;
+    try { await fetchToken(log); ok = true; } catch {}
+    return res.status(200).json({ ok, log, node: process.version, ws: typeof WebSocket !== 'undefined' });
+  }
   const room = String(q.room || '');
   if (!/^\d{1,12}$/.test(room)) return res.status(400).json({ error: 'room inválido' });
   if (typeof WebSocket === 'undefined') return res.status(500).json({ error: 'Node sem WebSocket (use Node 22 ou mais novo)' });
@@ -78,7 +102,7 @@ export default async function handler(req, res) {
         if (line === '{}') { try { ws.send('{}'); } catch {} continue; }   // ping do servidor
         let m; try { m = JSON.parse(line); } catch { continue; }
         if (m.id === 2) { m.error ? (send('fail', { error: 'subscribe' }), finish()) : send('ok', { room }); continue; }
-        if (m.id === 1 && m.error) { send('fail', { error: 'connect' }); finish(); continue; }
+        if (m.id === 1 && m.error) { memTok = null; if (redisOn) pipeline([['DEL', 'kick:tok']]).catch(() => {}); send('fail', { error: 'connect' }); finish(); continue; }
         const pub = m.push && m.push.pub && m.push.pub.data;
         if (!pub) continue;
         let ev = pub; if (typeof ev === 'string') { try { ev = JSON.parse(ev); } catch { continue; } }
@@ -89,7 +113,7 @@ export default async function handler(req, res) {
         if (v && u) send('v', { id: d.id, u: String(u).toLowerCase(), n: +v[1] });
       }
     };
-    ws.onerror = () => { send('fail', { error: 'ws' }); finish(); };
+    ws.onerror = () => { memTok = null; send('fail', { error: 'ws' }); finish(); };
     ws.onclose = () => finish();
   } catch (e) {
     send('fail', { error: String(e.message || e) });
