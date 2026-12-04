@@ -21,6 +21,7 @@
 <!-- HOME -->
 <section id="scrHome" class="screen">
   <nav class="cats" id="cats"></nav>
+  <div class="soon-row" id="soon"></div>
   <div class="home-center">
     <h1 class="title">Salve<br>Uma Música</h1>
     <p class="tagline">Dez músicas por ano. Você só pode salvar uma.</p>
@@ -131,9 +132,9 @@
 <div id="cup" class="notice hidden">
   <div class="notice-box cup-box">
     <div class="cup-lock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><rect x="4.5" y="10" width="15" height="11" rx="2.5" fill="currentColor"/></svg></div>
-    <h3>Copa do Mundo das Músicas 2026</h3>
-    <p>Em breve: as 128 músicas que marcaram 2026, brasileiras e gringas, num mata-mata com o clipe de cada uma. Uma contra a outra, rodada por rodada, até a grande final.</p>
-    <p>No Modo live, o chat vota em cada confronto.</p>
+    <h3 id="cupTitle"></h3>
+    <p class="cup-soon">Em breve</p>
+    <div id="cupText"></div>
     <div class="row-btns"><button class="btn gold" id="cupClose">Fechar</button></div>
   </div>
 </div>

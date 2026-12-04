@@ -271,7 +271,22 @@ $('#pixCopy').onclick = async () => {
   toast('Código Pix copiado! Cole na área Pix do seu banco.');
 };
 
-// ---------- copa do mundo das músicas (em breve) ----------
+// ---------- novidades bloqueadas (em breve) ----------
+const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><rect x="4.5" y="10" width="15" height="11" rx="2.5" fill="currentColor"/></svg>';
+const SOON = [
+  { t: 'Copa do Mundo das Músicas 2026', p: ['As 128 músicas que marcaram 2026, brasileiras e gringas, num mata-mata com o clipe de cada uma. Uma contra a outra, rodada por rodada, até a grande final.', 'No Modo live, o chat vota em cada confronto.'] },
+  { t: 'Salve Uma Música Gringa', p: ['A mesma ideia do Salve Uma Música, agora com os hits internacionais: pop, rap, hip-hop, rock e muito mais.', 'Dez músicas por ano, e você só pode salvar uma.'] },
+  { t: 'Batalha de Álbuns', p: ['Os álbuns que marcaram a música, brasileiros e gringos, frente a frente: capa, faixas principais e confrontos até o melhor álbum.', 'No Modo live, o chat escolhe o vencedor.'] },
+];
+function renderSoon() {
+  $('#soon').innerHTML = SOON.map((s, i) => `<button class="soon-btn" data-i="${i}">${LOCK}${esc(s.t)}<span class="tag">Em breve</span></button>`).join('');
+  $$('#soon .soon-btn').forEach(b => b.onclick = () => {
+    const s = SOON[+b.dataset.i];
+    $('#cupTitle').textContent = s.t;
+    $('#cupText').innerHTML = s.p.map(x => `<p>${esc(x)}</p>`).join('');
+    $('#cup').classList.remove('hidden');
+  });
+}
 $('#cupClose').onclick = () => $('#cup').classList.add('hidden');
 $('#cup').onclick = e => { if (e.target.id === 'cup') $('#cup').classList.add('hidden'); };
 
@@ -286,8 +301,7 @@ function home() {
   YEARS = Object.keys(CAT.years).sort();
   prog = loadProg(CAT.id);
   renderCats($('#cats'), CAT.id, id => { settings.cat = id; saveSettings(); home(); });
-  $('#cats').insertAdjacentHTML('beforeend', `<button class="cup-btn" id="cupBtn" title="Em breve"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><rect x="4.5" y="10" width="15" height="11" rx="2.5" fill="currentColor"/></svg>Copa do Mundo das Músicas 2026<span class="soon">Em breve</span></button>`);
-  $('#cupBtn').onclick = () => $('#cup').classList.remove('hidden');
+  renderSoon();
   const n = Object.keys(prog.picks).length;
   $('#mContinue').classList.toggle('hidden', n === 0 || n === YEARS.length);
   $('#mContinue').textContent = `Continuar (${n}/${YEARS.length})`;

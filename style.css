@@ -195,11 +195,14 @@ body.live .result .card.chattop.mine .cover{border-color:var(--gold);box-shadow:
 .meter.lead .fill{background:var(--gold)}
 .meter.lead .mp{color:var(--gold)}
 body.live #grid .info{min-height:0;padding-bottom:8px}
-/* copa do mundo das músicas (bloqueada / em breve) */
-.cats .cup-btn{display:inline-flex;align-items:center;gap:8px;position:relative;border:1px dashed rgba(255,255,255,.45);background:rgba(13,11,10,.6);color:rgba(255,255,255,.6);cursor:pointer}
-.cats .cup-btn:hover{border-color:var(--gold);color:var(--gold2)}
-.cats .cup-btn svg{width:15px;height:15px;flex:none}
-.cats .cup-btn .soon{position:absolute;top:-9px;right:-8px;background:#e5484d;color:#fff;font-family:system-ui,sans-serif;font-weight:800;font-size:10px;letter-spacing:.04em;text-transform:uppercase;padding:2px 6px;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+/* novidades bloqueadas (em breve) */
+.soon-row{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 10px;max-width:980px;margin:14px auto 0}
+.soon-btn{display:inline-flex;align-items:center;gap:7px;position:relative;border:1px dashed rgba(255,255,255,.42);background:rgba(13,11,10,.6);color:rgba(255,255,255,.62);padding:6px 12px;border-radius:6px;font-size:15px;cursor:pointer}
+.soon-btn:hover{border-color:var(--gold);color:var(--gold2)}
+.soon-btn svg{width:13px;height:13px;flex:none}
+.soon-btn .tag{position:absolute;top:-8px;right:-7px;background:#e5484d;color:#fff;font-family:system-ui,sans-serif;font-weight:800;font-size:9px;letter-spacing:.04em;text-transform:uppercase;padding:2px 5px;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
 .cup-box{max-width:440px}
 .cup-lock{width:54px;height:54px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center;background:rgba(255,194,26,.12);color:var(--gold);border:1px solid rgba(255,194,26,.4)}
 .cup-lock svg{width:24px;height:24px}
+.notice-box p.cup-soon{display:inline-block;margin:0 0 12px;background:#e5484d;color:#fff;font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:3px 10px;border-radius:12px}
+@media (max-width:760px){.soon-btn{font-size:13px;padding:5px 10px}}
