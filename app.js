@@ -273,19 +273,45 @@ $('#pixCopy').onclick = async () => {
 
 // ---------- novidades bloqueadas (em breve) ----------
 const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><rect x="4.5" y="10" width="15" height="11" rx="2.5" fill="currentColor"/></svg>';
-const SOON = [
-  { t: 'Copa do Mundo das Músicas 2026', p: ['As 128 músicas que marcaram 2026, brasileiras e gringas, num mata-mata com o clipe de cada uma. Uma contra a outra, rodada por rodada, até a grande final.', 'No Modo live, o chat vota em cada confronto.'] },
-  { t: 'Salve Uma Música Gringa', p: ['A mesma ideia do Salve Uma Música, agora com os hits internacionais: pop, rap, hip-hop, rock e muito mais.', 'Dez músicas por ano, e você só pode salvar uma.'] },
-  { t: 'Batalha de Álbuns', p: ['Os álbuns que marcaram a música, brasileiros e gringos, frente a frente: capa, faixas principais e confrontos até o melhor álbum.', 'No Modo live, o chat escolhe o vencedor.'] },
+const SOON = {
+  copa: { t: 'Copa do Mundo das Músicas 2026', tag: 'Em breve', p: ['As 128 músicas que marcaram 2026, brasileiras e gringas, num mata-mata com o clipe de cada uma. Uma contra a outra, rodada por rodada, até a grande final.', 'No Modo live, o chat vota em cada confronto.'] },
+  albuns: { t: 'Batalha de Álbuns', tag: 'Em breve', p: ['Os álbuns que marcaram a música, brasileiros e gringos, frente a frente: capa, faixas principais e confrontos até o melhor álbum.', 'No Modo live, o chat escolhe o vencedor.'] },
+  intl: { t: 'Salve Uma Música Gringa', tag: 'Em produção', p: ['Estamos montando o catálogo gringo agora: dez músicas por ano em cada gênero, e você salva uma.', 'Assim que um gênero ficar pronto, ele abre aqui.'] },
+};
+function openSoon(s, title) {
+  $('#cupTitle').textContent = title || s.t;
+  $('#cupTag').textContent = s.tag;
+  $('#cupTag').classList.toggle('prod', s.tag === 'Em produção');
+  $('#cupText').innerHTML = s.p.map(x => `<p>${esc(x)}</p>`).join('');
+  $('#cup').classList.remove('hidden');
+}
+// ---------- abas do portal ----------
+let MODE = null;                                 // null = entrada do portal; 'brasil' | 'intl'
+const ICON = {
+  brasil: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/><path d="M12 5.5a6.5 6.5 0 0 1 6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".6"/></svg>',
+  intl: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2.5 12h19M12 2.5c3 3.2 3 15.8 0 19M12 2.5c-3 3.2-3 15.8 0 19" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
+  copa: '<svg viewBox="0 0 24 24"><path d="M7 3h10v5a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 5H4v1.5A3.5 3.5 0 0 0 7.5 10M17 5h3v1.5A3.5 3.5 0 0 1 16.5 10" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 13v4M8 21h8l-1-4H9z" fill="currentColor"/></svg>',
+  albuns: '<svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="14" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9.5" cy="12" r="3" fill="currentColor"/><path d="M19 6.5v11M21.5 8v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+};
+const MODES = [
+  { id: 'brasil', t: 'Brasil', st: '', d: 'Salve Uma Música: 6 gêneros brasileiros, de 1980 a 2025. Dez músicas por ano, você salva uma. Jogue sozinho ou com o chat da sua live.' },
+  { id: 'intl', t: 'Internacional', st: 'Em produção', d: 'Os hits gringos de pop, hip hop/rap, rock, eletrônica, R&B, country e latina. O catálogo está sendo montado.' },
+  { id: 'copa', t: 'Copa do Mundo das Músicas 2026', st: 'Em breve', d: 'As 128 músicas de 2026 em mata-mata, com o clipe de cada uma, até a grande final. O chat vota em cada confronto.' },
+  { id: 'albuns', t: 'Álbuns', st: 'Em breve', d: 'Os álbuns que marcaram a música, brasileiros e gringos, frente a frente até o melhor álbum.' },
 ];
-function renderSoon() {
-  $('#soon').innerHTML = SOON.map((s, i) => `<button class="soon-btn" data-i="${i}">${LOCK}${esc(s.t)}<span class="tag">Em breve</span></button>`).join('');
-  $$('#soon .soon-btn').forEach(b => b.onclick = () => {
-    const s = SOON[+b.dataset.i];
-    $('#cupTitle').textContent = s.t;
-    $('#cupText').innerHTML = s.p.map(x => `<p>${esc(x)}</p>`).join('');
-    $('#cup').classList.remove('hidden');
-  });
+const INTL = ['Pop', 'Hip Hop / Rap', 'Rock', 'Eletrônica', 'R&B', 'Country', 'Latina'];
+function pickMode(id) {
+  if (SOON[id] && id !== 'intl') return openSoon(SOON[id]);
+  MODE = id; home();
+}
+function renderModes() {
+  const badge = m => m.st ? `<span class="tag${m.st === 'Em produção' ? ' prod' : ''}">${m.st}</span>` : '';
+  $('#modes').innerHTML = MODES.map(m => `<button class="mode-tab${MODE === m.id ? ' on' : ''}${m.st === 'Em breve' ? ' locked' : ''}" data-id="${m.id}" data-tip="${esc(m.d)}">${m.st === 'Em breve' ? LOCK : ICON[m.id]}<span>${esc(m.t)}</span>${badge(m)}</button>`).join('');
+  $$('#modes .mode-tab').forEach(b => b.onclick = () => pickMode(b.dataset.id));
+  $('#modeCards').innerHTML = MODE ? '' : MODES.map(m => `<button class="mode-card${m.st === 'Em breve' ? ' locked' : ''}${m.id === 'brasil' ? ' main' : ''}" data-id="${m.id}">
+      <span class="mc-icon">${m.st === 'Em breve' ? LOCK : ICON[m.id]}</span><span class="mc-t">${esc(m.t)}</span><span class="mc-d">${esc(m.d)}</span>
+      ${m.st ? `<span class="tag${m.st === 'Em produção' ? ' prod' : ''}">${m.st}</span>` : '<span class="mc-go">Jogar →</span>'}</button>`).join('');
+  $$('#modeCards .mode-card').forEach(b => b.onclick = () => pickMode(b.dataset.id));
 }
 $('#cupClose').onclick = () => $('#cup').classList.add('hidden');
 $('#cup').onclick = e => { if (e.target.id === 'cup') $('#cup').classList.add('hidden'); };
@@ -300,15 +326,28 @@ function home() {
   CAT = CATS.find(c => c.id === settings.cat) || CATS[0];
   YEARS = Object.keys(CAT.years).sort();
   prog = loadProg(CAT.id);
-  renderCats($('#cats'), CAT.id, id => { settings.cat = id; saveSettings(); home(); });
-  renderSoon();
+  renderModes();
+  const br = MODE === 'brasil', intl = MODE === 'intl';
+  $('#cats').classList.toggle('hidden', !br && !intl);
+  if (br) renderCats($('#cats'), CAT.id, id => { settings.cat = id; saveSettings(); home(); });
+  if (intl) {
+    $('#cats').innerHTML = INTL.map(g => `<button class="intl-g">${esc(g)}<span class="tag prod">Em produção</span></button>`).join('');
+    $$('#cats .intl-g').forEach((b, i) => b.onclick = () => openSoon(SOON.intl, `${INTL[i]} internacional`));
+  }
+  $('#homeTitle').innerHTML = br ? 'Salve<br>Uma Música' : intl ? 'Salve Uma<br>Música Gringa' : 'Escolha<br>Sua Música';
+  $('#homeTitle').classList.toggle('small', intl);
+  $('#homeTag').textContent = br ? 'Dez músicas por ano. Você só pode salvar uma.' : intl ? 'Os hits internacionais, gênero por gênero.' : 'Jogos de música para jogar sozinho ou com o chat da sua live.';
+  $('#intlInfo').classList.toggle('hidden', !intl);
+  $('#menu').classList.toggle('hidden', !br);
+  $('#catInfo').classList.toggle('hidden', !br);
   const n = Object.keys(prog.picks).length;
   $('#mContinue').classList.toggle('hidden', n === 0 || n === YEARS.length);
   $('#mContinue').textContent = `Continuar (${n}/${YEARS.length})`;
   $('#mNew').classList.toggle('gold', n === 0);
   $('#catInfo').textContent = `${CAT.nome}: ${CAT.ini}–${CAT.fim} · ${YEARS.length} anos · 10 músicas por ano`;
-  history.replaceState(null, '', location.pathname);
+  history.replaceState(null, '', location.pathname + (br ? '#/brasil' : intl ? '#/internacional' : ''));
   document.body.classList.toggle('live', !!LIVE);
+  document.body.classList.toggle('portal', !MODE);
   show('scrHome');
 }
 function notice(go) {
@@ -536,8 +575,11 @@ async function rankings(id) {
 // ---------- rotas (#/cat/ano, #/cat/rankings, #/cat/lista/xxxx) ----------
 function route() {
   const [id, a, b] = location.hash.replace(/^#\/?/, '').split('/');
+  if (id === 'brasil') { MODE = 'brasil'; return home(); }
+  if (id === 'internacional') { MODE = 'intl'; return home(); }
   const c = CATS.find(x => x.id === id);
-  if (!c) return home();
+  if (!c) { MODE = null; return home(); }
+  MODE = 'brasil';
   settings.cat = id; saveSettings();
   CAT = c; YEARS = Object.keys(c.years).sort(); prog = loadProg(id);
   if (a === 'rankings') return rankings(id);

@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Salve Uma Música</title>
-<meta name="description" content="Dez músicas brasileiras por ano. Você só pode salvar uma.">
-<meta property="og:title" content="Salve Uma Música">
-<meta property="og:description" content="Dez músicas brasileiras por ano. Você só pode salvar uma. Qual fica?">
+<title>Escolha Sua Música</title>
+<meta name="description" content="Jogos de música para jogar sozinho ou com o chat da sua live: Salve Uma Música, Copa do Mundo das Músicas e mais.">
+<meta property="og:title" content="Escolha Sua Música">
+<meta property="og:description" content="Dez músicas por ano, você só pode salvar uma. Jogue sozinho ou com o chat da sua live.">
 <meta property="og:image" content="/bg.jpg">
 <meta name="theme-color" content="#0d0b0a">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -20,12 +20,14 @@
 
 <!-- HOME -->
 <section id="scrHome" class="screen">
+  <nav class="modes" id="modes"></nav>
   <nav class="cats" id="cats"></nav>
-  <div class="soon-row" id="soon"></div>
   <div class="home-center">
-    <h1 class="title">Salve<br>Uma Música</h1>
-    <p class="tagline">Dez músicas por ano. Você só pode salvar uma.</p>
-    <div class="menu">
+    <h1 class="title" id="homeTitle">Escolha<br>Sua Música</h1>
+    <p class="tagline" id="homeTag"></p>
+    <div class="mode-cards" id="modeCards"></div>
+    <div class="intl-info hidden" id="intlInfo"><span class="prod-tag">Em produção</span><p>Estamos montando o catálogo gringo, gênero por gênero: pop, hip hop/rap, rock, eletrônica, R&amp;B, country e latina. Dez músicas por ano, e você salva uma.</p></div>
+    <div class="menu" id="menu">
       <button class="btn gold hidden" id="mContinue">Continuar</button>
       <button class="btn" id="mNew">Novo jogo</button>
       <button class="btn" id="mYear">Escolher ano</button>
@@ -133,7 +135,7 @@
   <div class="notice-box cup-box">
     <div class="cup-lock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><rect x="4.5" y="10" width="15" height="11" rx="2.5" fill="currentColor"/></svg></div>
     <h3 id="cupTitle"></h3>
-    <p class="cup-soon">Em breve</p>
+    <p class="cup-soon" id="cupTag">Em breve</p>
     <div id="cupText"></div>
     <div class="row-btns"><button class="btn gold" id="cupClose">Fechar</button></div>
   </div>
