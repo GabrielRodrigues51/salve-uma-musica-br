@@ -271,6 +271,10 @@ $('#pixCopy').onclick = async () => {
   toast('Código Pix copiado! Cole na área Pix do seu banco.');
 };
 
+// ---------- copa do mundo das músicas (em breve) ----------
+$('#cupClose').onclick = () => $('#cup').classList.add('hidden');
+$('#cup').onclick = e => { if (e.target.id === 'cup') $('#cup').classList.add('hidden'); };
+
 // ---------- home ----------
 function renderCats(el, active, onPick) {
   el.innerHTML = CATS.map(c => `<button data-id="${c.id}" class="${c.id === active ? 'on' : ''}">${esc(c.nome)}</button>`).join('');
@@ -282,6 +286,8 @@ function home() {
   YEARS = Object.keys(CAT.years).sort();
   prog = loadProg(CAT.id);
   renderCats($('#cats'), CAT.id, id => { settings.cat = id; saveSettings(); home(); });
+  $('#cats').insertAdjacentHTML('beforeend', `<button class="cup-btn" id="cupBtn" title="Em breve"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><rect x="4.5" y="10" width="15" height="11" rx="2.5" fill="currentColor"/></svg>Copa do Mundo das Músicas 2026<span class="soon">Em breve</span></button>`);
+  $('#cupBtn').onclick = () => $('#cup').classList.remove('hidden');
   const n = Object.keys(prog.picks).length;
   $('#mContinue').classList.toggle('hidden', n === 0 || n === YEARS.length);
   $('#mContinue').textContent = `Continuar (${n}/${YEARS.length})`;

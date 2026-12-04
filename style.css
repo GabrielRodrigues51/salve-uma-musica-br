@@ -17,7 +17,7 @@ body:not(.on-home) .bg{opacity:.18}
 .cats.small button{font-size:16px;padding:6px 12px;min-width:0}
 
 /* home */
-.home-center{display:flex;flex-direction:column;align-items:center;margin-top:9vh;text-align:center}
+.home-center{display:flex;flex-direction:column;align-items:center;margin-top:5vh;text-align:center}
 .title{font-family:Cinzel,Georgia,serif;font-weight:900;text-transform:uppercase;font-size:clamp(44px,8.5vw,104px);line-height:.95;margin:0;letter-spacing:.02em;
   background:linear-gradient(180deg,#fff3c4 0%,#ffd666 45%,#c98a12 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 18px rgba(255,180,20,.35)) drop-shadow(0 2px 2px rgba(0,0,0,.9))}
 .tagline{font-family:system-ui,sans-serif;letter-spacing:0;color:var(--txt);opacity:.9;margin:14px 0 26px;text-shadow:0 1px 4px #000}
@@ -195,3 +195,11 @@ body.live .result .card.chattop.mine .cover{border-color:var(--gold);box-shadow:
 .meter.lead .fill{background:var(--gold)}
 .meter.lead .mp{color:var(--gold)}
 body.live #grid .info{min-height:0;padding-bottom:8px}
+/* copa do mundo das músicas (bloqueada / em breve) */
+.cats .cup-btn{display:inline-flex;align-items:center;gap:8px;position:relative;border:1px dashed rgba(255,255,255,.45);background:rgba(13,11,10,.6);color:rgba(255,255,255,.6);cursor:pointer}
+.cats .cup-btn:hover{border-color:var(--gold);color:var(--gold2)}
+.cats .cup-btn svg{width:15px;height:15px;flex:none}
+.cats .cup-btn .soon{position:absolute;top:-9px;right:-8px;background:#e5484d;color:#fff;font-family:system-ui,sans-serif;font-weight:800;font-size:10px;letter-spacing:.04em;text-transform:uppercase;padding:2px 6px;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.cup-box{max-width:440px}
+.cup-lock{width:54px;height:54px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center;background:rgba(255,194,26,.12);color:var(--gold);border:1px solid rgba(255,194,26,.4)}
+.cup-lock svg{width:24px;height:24px}
