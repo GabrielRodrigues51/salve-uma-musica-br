@@ -390,10 +390,15 @@ async function save(j) {
   let counts = null;
   try {
     const r = await fetch('/api/vote', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ cat: CAT.id, year: +y, song: CAT.years[y][j].k, prev }) });
+      body: JSON.stringify({ cat: CAT.id, year: +y, song: CAT.years[y][j].k, prev, chat: chatKeys(y, chat) }) });
     const d = await r.json(); counts = d.disabled || !d.counts ? null : byIndex(y, d.counts);
   } catch {}
   showResult(y, j, chat && Object.keys(chat).length ? chat : counts, !!(chat && Object.keys(chat).length));
+}
+function chatKeys(y, chat) {                     // votos do chat por música, para guardar no histórico do ano
+  if (!chat || !LIVE || LIVE.room === 'teste' || !Object.keys(chat).length) return undefined;   // o canal teste é de mentira
+  const o = {}; for (const [i, n] of Object.entries(chat)) if (n > 0 && CAT.years[y][i]) o[CAT.years[y][i].k] = n;
+  return o;
 }
 function pctMap(counts) {
   const tot = Object.values(counts || {}).reduce((a, b) => a + Math.max(0, b), 0);
