@@ -295,8 +295,8 @@ const ICON = {
 };
 const MODES = [
   { id: 'brasil', t: 'Brasil', st: '', d: 'Salve Uma Música: 6 gêneros brasileiros, de 1980 a 2025. Dez músicas por ano, você salva uma. Jogue sozinho ou com o chat da sua live.' },
-  { id: 'intl', t: 'Internacional', st: 'Em produção', d: 'Os hits gringos, gênero por gênero. Hip Hop / Rap já está liberado (1980 a 2026); pop, rock, eletrônica, country e latina estão em produção.' },
-  { id: 'copa', t: 'Copa do Mundo das Músicas 2026', st: 'Em breve', d: 'As 128 músicas de 2026 em mata-mata, com o clipe de cada uma, até a grande final. O chat vota em cada confronto.' },
+  { id: 'intl', t: 'Internacional', st: '', d: 'Os hits gringos, gênero por gênero. Hip Hop / Rap já está liberado (1980 a 2026). Pop, rock, eletrônica, country e latina chegam em breve.' },
+  { id: 'copa', t: 'Copa do Mundo das Músicas 2026', st: 'Testes finais', lock: true, d: 'As 128 músicas de 2026 em mata-mata, com o clipe de cada uma, até a grande final. O chat vota em cada confronto.' },
 ];
 const INTL = ['Pop', 'Hip Hop / Rap', 'Rock', 'Eletrônica', 'Country', 'Latina'];   // gêneros com categoria no catálogo (g: 'intl') ficam liberados
 const grp = c => (c && c.g === 'intl') ? 'intl' : 'brasil';
@@ -317,12 +317,14 @@ function pickMode(id) {
   MODE = id; home();
 }
 function renderModes() {
-  const badge = m => m.st ? `<span class="tag${m.st === 'Em produção' ? ' prod' : ''}">${m.st}</span>` : '';
-  $('#modes').innerHTML = MODES.map(m => `<button class="mode-tab${MODE === m.id ? ' on' : ''}${m.st === 'Em breve' ? ' locked' : ''}" data-id="${m.id}" data-tip="${esc(m.d)}">${m.st === 'Em breve' ? LOCK : ICON[m.id]}<span>${esc(m.t)}</span>${badge(m)}</button>`).join('');
+  const prod = m => m.st === 'Em produção' || m.st === 'Testes finais';
+  const badge = m => m.st ? `<span class="tag${prod(m) ? ' prod' : ''}">${m.st}</span>` : '';
+  const locked = m => m.lock || m.st === 'Em breve';
+  $('#modes').innerHTML = MODES.map(m => `<button class="mode-tab${MODE === m.id ? ' on' : ''}${locked(m) ? ' locked' : ''}" data-id="${m.id}" data-tip="${esc(m.d)}">${locked(m) ? LOCK : ICON[m.id]}<span>${esc(m.t)}</span>${badge(m)}</button>`).join('');
   $$('#modes .mode-tab').forEach(b => b.onclick = () => pickMode(b.dataset.id));
-  $('#modeCards').innerHTML = MODE ? '' : MODES.map(m => `<button class="mode-card${m.st === 'Em breve' ? ' locked' : ''}${m.id === 'brasil' ? ' main' : ''}" data-id="${m.id}">
-      <span class="mc-icon">${m.st === 'Em breve' ? LOCK : ICON[m.id]}</span><span class="mc-t">${esc(m.t)}</span><span class="mc-d">${esc(m.d)}</span>
-      ${m.st ? `<span class="tag${m.st === 'Em produção' ? ' prod' : ''}">${m.st}</span>` : '<span class="mc-go">Jogar →</span>'}</button>`).join('');
+  $('#modeCards').innerHTML = MODE ? '' : MODES.map(m => `<button class="mode-card${locked(m) ? ' locked' : ''}${m.id === 'brasil' ? ' main' : ''}" data-id="${m.id}">
+      <span class="mc-icon">${locked(m) ? LOCK : ICON[m.id]}</span><span class="mc-t">${esc(m.t)}</span><span class="mc-d">${esc(m.d)}</span>
+      ${m.st ? badge(m) : '<span class="mc-go">Jogar →</span>'}</button>`).join('');
   $$('#modeCards .mode-card').forEach(b => b.onclick = () => pickMode(b.dataset.id));
 }
 $('#cupClose').onclick = () => $('#cup').classList.add('hidden');
