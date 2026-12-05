@@ -16,7 +16,15 @@
   const flag = s => s.o === 'BR' ? '🇧🇷 Brasil' : '🌎 Internacional';
 
   const _show = show, COPA_SCR = ['scrCopa', 'scrDuel', 'scrCopaRound', 'scrCopaEnd'];
-  show = id => { _show(id); document.body.classList.toggle('vice', COPA_SCR.includes(id)); };   // tema Vice City só na Copa
+  let vice = ls.get('copa_vice', true);               // visual Vice City (GTA VI) liga por padrão; dá para trocar pelo botão no canto
+  show = id => {
+    _show(id); const inCopa = COPA_SCR.includes(id);
+    document.body.classList.toggle('vice', inCopa && vice);
+    document.body.classList.toggle('copa-on', inCopa);
+    $('#themeSw').classList.toggle('hidden', !inCopa); themeSw();
+  };
+  function themeSw() { $$('#themeSw .ts-o').forEach(o => o.classList.toggle('on', (o.dataset.v === '1') === vice)); }
+  $('#themeSw').onclick = () => { vice = !vice; ls.set('copa_vice', vice); document.body.classList.toggle('vice', vice); themeSw(); };
 
   // ---------- senha ----------
   async function load(pw) {
@@ -208,6 +216,9 @@
       el.classList.toggle('lead', n > 0 && n > tot - n);
     });
     $$('.vmeter').forEach(m => m.classList.toggle('hidden', !LIVE));
+    const vt = $('#voteTotal');
+    vt.classList.toggle('hidden', !LIVE || (!D.open && !tot));
+    vt.innerHTML = `<b>${tot}</b> ${tot === 1 ? 'voto' : 'votos'} no total`;
   }
   let feedRaf = 0, simBias = .5;
   window.copaSim = () => {                             // canal "teste": chat de mentira vota 1 ou 2
