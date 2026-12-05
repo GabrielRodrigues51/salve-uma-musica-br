@@ -495,3 +495,8 @@ body.vice .theme-sw{background:rgba(20,7,43,.85);border-color:rgba(54,197,224,.6
 body.vice .theme-sw .ts-o.on{background:linear-gradient(90deg,var(--sun3),var(--sun2),var(--sun1));color:#1a0526}
 @media (max-width:760px){.theme-sw{right:8px;bottom:8px;font-size:13px}}
 .vc-l2{line-height:1.08!important;padding-top:.06em!important;margin-top:-.04em!important}
+/* título todo igual: branco, com o mesmo brilho do "COPA DO MUNDO" (nos dois visuais) */
+body .vc-l2,body .vc-l3{background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;color:#fff!important;-webkit-text-stroke:0!important;filter:none!important;
+  text-shadow:0 0 18px rgba(241,67,162,.75),0 4px 0 #3b146b,0 6px 22px rgba(0,0,0,.6)!important}
+body:not(.vice) .vc-l1,body:not(.vice) .vc-l2,body:not(.vice) .vc-l3{text-shadow:0 4px 18px rgba(0,0,0,.7)!important;color:#fff!important}
+body.vice .vc-l2,body.vice .vc-l3{color:#fff!important;text-shadow:0 0 18px rgba(241,67,162,.75),0 4px 0 #3b146b,0 6px 22px rgba(0,0,0,.6)!important}
