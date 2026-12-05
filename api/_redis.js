@@ -11,7 +11,7 @@ export async function pipeline(cmds) {
   if (!r.ok) throw new Error('redis ' + r.status);
   return (await r.json()).map(x => x.result);
 }
-export const CATS = ['all', 'rock', 'mpb', 'samba', 'pagode', 'sertanejo', 'funk', 'rap', 'intl-rap'];
+export const CATS = ['all', 'rock', 'mpb', 'samba', 'pagode', 'sertanejo', 'funk', 'rap', 'intl-rap', 'intl-rock'];
 export function toCounts(flat) {
   const o = {};
   for (let i = 0; i < (flat || []).length; i += 2) o[flat[i]] = +flat[i + 1];
