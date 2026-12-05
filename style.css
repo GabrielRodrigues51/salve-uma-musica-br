@@ -500,3 +500,16 @@ body .vc-l2,body .vc-l3{background:none!important;-webkit-background-clip:border
   text-shadow:0 0 18px rgba(241,67,162,.75),0 4px 0 #3b146b,0 6px 22px rgba(0,0,0,.6)!important}
 body:not(.vice) .vc-l1,body:not(.vice) .vc-l2,body:not(.vice) .vc-l3{text-shadow:0 4px 18px rgba(0,0,0,.7)!important;color:#fff!important}
 body.vice .vc-l2,body.vice .vc-l3{color:#fff!important;text-shadow:0 0 18px rgba(241,67,162,.75),0 4px 0 #3b146b,0 6px 22px rgba(0,0,0,.6)!important}
+
+/* Copa 2026: o "2026" do título no mesmo tamanho das outras linhas */
+.vc-l3{font-size:clamp(40px,min(5.2vw,8.6vh),96px)!important;letter-spacing:.02em!important;padding-left:0!important;margin-top:.02em!important;line-height:1.05}
+/* Copas anteriores (todos os anos com cadeado) */
+#cup.copas .cup-box{max-width:760px;width:94vw;max-height:88vh;overflow:auto}
+.cp-dec{margin:14px 0 4px;text-align:left}
+.cp-dt{font-family:"Bebas Neue",sans-serif;font-size:20px;letter-spacing:.06em;color:var(--gold);margin-bottom:6px}
+.cp-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.cp-y{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border:1px dashed rgba(255,255,255,.22);border-radius:10px;background:rgba(255,255,255,.03);opacity:.85;cursor:not-allowed}
+.cp-y svg{width:16px;height:16px;color:rgba(255,255,255,.55)}
+.cp-y b{font-family:"Bebas Neue",sans-serif;font-size:24px;letter-spacing:.04em;color:#fff;line-height:1}
+.cp-y span{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--gold)}
+@media(max-width:560px){.cp-grid{grid-template-columns:repeat(3,1fr)}}

@@ -1,4 +1,4 @@
-// Copa do Mundo das Músicas 2026 — mata-mata de 128 clipes do YouTube (prévia fechada com senha)
+// Copa do Mundo das Músicas 2026 — mata-mata de 128 clipes do YouTube (aberta para todos)
 (() => {
   const ROUND = { 128: 'Rodada de 128', 64: 'Rodada de 64', 32: 'Rodada de 32', 16: 'Oitavas de final', 8: 'Quartas de final', 4: 'Semifinal', 2: 'Final' };
   const NEXT = { 128: 'Rodada de 64', 64: 'Rodada de 32', 32: 'Oitavas de final', 16: 'Quartas de final', 8: 'Semifinal', 4: 'Final' };
@@ -28,18 +28,17 @@
 
   // ---------- senha ----------
   async function load(pw) {
-    const r = await fetch('/api/copa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pw }) });
+    const r = await fetch('/api/copa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pw: pw || '' }) });
     if (!r.ok) return false;
-    SONGS = (await r.json()).songs; ls.set('copa_pw', pw); return true;
+    SONGS = (await r.json()).songs; return true;
   }
-  async function ensure() {
+  async function ensure() {                            // Copa liberada: carrega a lista sem senha
     if (SONGS) return true;
-    const pw = ls.get('copa_pw', '');
-    if (pw) { try { if (await load(pw)) return true; } catch {} ls.set('copa_pw', ''); }
-    return false;
+    try { return await load(''); } catch { return false; }
   }
   window.copaGate = async () => {
     if (await ensure()) return lobby(true);
+    alert('Não consegui carregar a Copa agora. Tente de novo em instantes.'); return;
     $('#gateMsg').textContent = ''; $('#gatePw').value = '';
     $('#copaGate').classList.remove('hidden'); setTimeout(() => $('#gatePw').focus(), 50);
   };

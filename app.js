@@ -276,14 +276,23 @@ $('#pixCopy').onclick = async () => {
 const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><rect x="4.5" y="10" width="15" height="11" rx="2.5" fill="currentColor"/></svg>';
 const SOON = {
   copa: { t: 'Copa do Mundo das Músicas 2026', tag: 'Em breve', p: ['As 128 músicas que marcaram 2026, brasileiras e gringas, num mata-mata com o clipe de cada uma. Uma contra a outra, rodada por rodada, até a grande final.', 'No Modo live, o chat vota em cada confronto.'] },
-  intl: { t: 'Salve Uma Música Gringa', tag: 'Em produção', p: ['Este gênero ainda está sendo montado: dez músicas por ano, e você salva uma.', 'Hip Hop / Rap já está liberado. Os outros gêneros abrem aqui assim que ficarem prontos.'] },
+  intl: { t: 'Salve Uma Música Gringa', tag: 'Em produção', p: ['Este gênero ainda está sendo montado: dez músicas por ano, e você salva uma.', 'Hip Hop / Rap e Rock já estão liberados. Os outros gêneros abrem aqui assim que ficarem prontos.'] },
 };
 function openSoon(s, title) {
   $('#cupTitle').textContent = title || s.t;
   $('#cupTag').textContent = s.tag;
   $('#cupTag').classList.toggle('prod', s.tag === 'Em produção');
   $('#cupText').innerHTML = s.p.map(x => `<p>${esc(x)}</p>`).join('');
-  $('#cup').classList.remove('hidden');
+  $('#cup').classList.remove('copas'); $('#cup').classList.remove('hidden');
+}
+function openCopas() {                          // Copas anteriores: todos os anos com cadeado (em breve)
+  $('#cupTitle').textContent = 'Copas anteriores';
+  $('#cupTag').textContent = 'Em breve'; $('#cupTag').classList.remove('prod');
+  const dec = []; for (let d = 2020; d >= 1970; d -= 10) dec.push(d);
+  $('#cupText').innerHTML = '<p>A Copa do Mundo das Músicas de cada ano: as músicas que marcaram o ano, brasileiras e gringas, em mata-mata com o clipe de cada uma. Os anos vão abrindo aos poucos.</p>' +
+    dec.map(d => `<div class="cp-dec"><div class="cp-dt">Anos ${String(d).slice(2)}</div><div class="cp-grid">${
+      Array.from({ length: 10 }, (_, i) => d + 9 - i).filter(y => y <= 2025).map(y => `<div class="cp-y">${LOCK}<b>${y}</b><span>Em breve</span></div>`).join('')}</div></div>`).join('');
+  $('#cup').classList.add('copas'); $('#cup').classList.remove('hidden');
 }
 // ---------- abas do portal ----------
 let MODE = null;                                 // null = entrada do portal; 'brasil' | 'intl'
@@ -295,8 +304,9 @@ const ICON = {
 };
 const MODES = [
   { id: 'brasil', t: 'Brasil', st: '', d: 'Salve Uma Música: 6 gêneros brasileiros, de 1980 a 2025. Dez músicas por ano, você salva uma. Jogue sozinho ou com o chat da sua live.' },
-  { id: 'intl', t: 'Internacional', st: '', d: 'Os hits gringos, gênero por gênero. Hip Hop / Rap já está liberado (1980 a 2026). Pop, rock, eletrônica, country e latina chegam em breve.' },
-  { id: 'copa', t: 'Copa do Mundo das Músicas 2026', st: 'Testes finais', lock: true, d: 'As 128 músicas de 2026 em mata-mata, com o clipe de cada uma, até a grande final. O chat vota em cada confronto.' },
+  { id: 'intl', t: 'Internacional', st: '', d: 'Os hits gringos, gênero por gênero. Hip Hop / Rap (1980 a 2026) e Rock (1965 a 2026) já estão liberados. Pop, eletrônica, country e latina chegam em breve.' },
+  { id: 'copa', t: 'Copa do Mundo das Músicas 2026', st: '', d: 'As 128 músicas de 2026 em mata-mata, com o clipe de cada uma, até a grande final. O chat vota em cada confronto.' },
+  { id: 'copas', t: 'Copas anteriores', st: 'Em breve', lock: true, d: 'A Copa do Mundo das Músicas de cada ano, de 1970 a 2025: as músicas que marcaram o ano, em mata-mata, com o clipe de cada uma.' },
 ];
 const INTL = ['Pop', 'Hip Hop / Rap', 'Rock', 'Eletrônica', 'Country', 'Latina'];   // gêneros com categoria no catálogo (g: 'intl') ficam liberados
 const grp = c => (c && c.g === 'intl') ? 'intl' : 'brasil';
@@ -311,7 +321,8 @@ function nav(url, push) {                       // histórico do navegador: o bo
   push ? history.pushState(null, '', url) : history.replaceState(null, '', url);
 }
 function pickMode(id) {
-  if (id === 'copa' && window.copaGate) return window.copaGate();   // Copa: prévia fechada com senha (copa.js)
+  if (id === 'copa' && window.copaGate) return window.copaGate();   // Copa 2026 (copa.js)
+  if (id === 'copas') return openCopas();
   if (SOON[id] && id !== 'intl') return openSoon(SOON[id]);
   if (MODE !== id) nav(location.pathname + (id === 'brasil' ? '#/brasil' : '#/internacional'), true);
   MODE = id; home();
