@@ -26,7 +26,7 @@
     <h1 class="title" id="homeTitle">Escolha<br>Sua Música</h1>
     <p class="tagline" id="homeTag"></p>
     <div class="mode-cards" id="modeCards"></div>
-    <div class="intl-info hidden" id="intlInfo"><span class="prod-tag">Em produção</span><p>Estamos montando o catálogo gringo, gênero por gênero: pop, hip hop/rap, rock, eletrônica, R&amp;B, country e latina. Dez músicas por ano, e você salva uma.</p></div>
+    <div class="intl-info hidden" id="intlInfo"><span class="prod-tag">Em produção</span><p>Estamos montando o catálogo gringo, gênero por gênero: pop, hip hop/rap, rock, eletrônica, country e latina. Dez músicas por ano, e você salva uma.</p></div>
     <div class="menu" id="menu">
       <button class="btn gold hidden" id="mContinue">Continuar</button>
       <button class="btn" id="mNew">Novo jogo</button>
@@ -140,7 +140,103 @@
     <div class="row-btns"><button class="btn gold" id="cupClose">Fechar</button></div>
   </div>
 </div>
+<!-- ===== Copa do Mundo das Músicas 2026 (prévia fechada, com senha) ===== -->
+<div id="copaGate" class="notice hidden">
+  <div class="notice-box cup-box">
+    <button class="icon gate-close" id="gateClose" aria-label="Fechar">✕</button>
+    <div class="cup-lock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><rect x="4.5" y="10" width="15" height="11" rx="2.5" fill="currentColor"/></svg></div>
+    <h3>Copa do Mundo das Músicas 2026</h3>
+    <p class="cup-soon">Em breve</p>
+    <p>As 128 músicas de 2026, brasileiras e gringas, num mata-mata com o clipe de cada uma, até a grande final. No Modo live, o chat vota em cada confronto.</p>
+    <form id="gateForm" class="gate-form" autocomplete="off">
+      <p class="small">Acesso da equipe (prévia fechada)</p>
+      <input id="gatePw" type="password" placeholder="senha" maxlength="60">
+      <button class="btn gold" type="submit">Entrar</button>
+    </form>
+    <p class="live-msg" id="gateMsg"></p>
+  </div>
+</div>
+
+<section id="scrCopa" class="screen hidden copa">
+  <button class="icon close" data-home aria-label="Início">✕</button>
+  <div class="copa-lobby">
+    <div class="copa-badge">Prévia fechada</div>
+    <h1 class="title copa-title">Copa do Mundo<br>das Músicas</h1>
+    <p class="copa-year">2026</p>
+    <p class="tagline" id="copaStats"></p>
+    <div class="copa-opts">
+      <div class="opt"><span class="opt-l">Tempo de votação do chat</span><div class="seg" id="optTime"><button data-v="30">30 s</button><button data-v="60">60 s</button></div></div>
+      <div class="opt"><span class="opt-l">Os clipes começam em</span><div class="seg" id="optStart"><button data-v="0">0:00</button><button data-v="30">0:30</button><button data-v="60">1:00</button></div></div>
+      <div class="opt"><span class="opt-l">Alternar o som entre os clipes a cada 15 s</span><div class="seg" id="optAlt"><button data-v="1">Sim</button><button data-v="0">Não</button></div></div>
+      <div class="opt"><span class="opt-l">Ir para o próximo confronto sozinho</span><div class="seg" id="optAuto"><button data-v="1">Sim</button><button data-v="0">Não</button></div></div>
+    </div>
+    <p class="copa-chat" id="copaChat"></p>
+    <div class="menu">
+      <button class="btn gold hidden" id="copaCont">Continuar</button>
+      <button class="btn" id="copaNew">Novo sorteio</button>
+      <button class="btn small-btn" id="copaLive">Conectar o chat da Kick</button>
+    </div>
+    <p class="cat-info">Os confrontos são sorteados. Ninguém vê o chaveamento antes: cada duelo só aparece na hora.</p>
+  </div>
+</section>
+
+<section id="scrDuel" class="screen hidden copa">
+  <header class="duel-top">
+    <button class="duel-exit" id="duelExit">← Sair</button>
+    <div class="duel-head"><span class="duel-cup">Copa do Mundo das Músicas 2026</span><span class="round-pill" id="roundPill"></span></div>
+    <div class="duel-prog"><i id="duelProg"></i></div>
+  </header>
+  <div class="duel">
+    <article class="side a" id="sideA">
+      <div class="vid"><div id="ytA"></div></div>
+      <div class="sinfo"><span class="snum">1</span><div class="stx"><div class="st"></div><div class="sa"></div></div><span class="chip"></span></div>
+      <div class="vmeter"><div class="bar"><i></i></div><div class="vm"><b class="vc">0 votos</b><span class="vp">0%</span></div></div>
+      <div class="sbtns"><button class="snd">🔊 Ouvir esta</button><button class="pick">Escolher</button></div>
+      <div class="ribbon">Classificada</div>
+    </article>
+    <aside class="vs-col">
+      <div class="vs">VS</div>
+      <div class="ring" id="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="rbg"/><circle cx="60" cy="60" r="52" class="rfg" id="ringFg"/></svg><div class="rt"><b id="ringT">--</b><span id="ringS">segundos</span></div></div>
+      <p class="vs-hint" id="vsHint"></p>
+      <div class="vs-btns"><button class="btn" id="voteBtn">Abrir votação</button><button class="btn gold hidden" id="nextDuel">Próximo confronto →</button></div>
+      <ul class="feed" id="feed"></ul>
+    </aside>
+    <article class="side b" id="sideB">
+      <div class="vid"><div id="ytB"></div></div>
+      <div class="sinfo"><span class="snum">2</span><div class="stx"><div class="st"></div><div class="sa"></div></div><span class="chip"></span></div>
+      <div class="vmeter"><div class="bar"><i></i></div><div class="vm"><b class="vc">0 votos</b><span class="vp">0%</span></div></div>
+      <div class="sbtns"><button class="snd">🔊 Ouvir esta</button><button class="pick">Escolher</button></div>
+      <div class="ribbon">Classificada</div>
+    </article>
+  </div>
+  <p class="duel-keys">Atalhos: <b>1</b> e <b>2</b> escolhem · <b>Q</b> e <b>W</b> trocam o som · <b>Espaço</b> abre/encerra a votação · <b>Enter</b> próximo</p>
+</section>
+
+<section id="scrCopaRound" class="screen hidden copa">
+  <div class="copa-lobby">
+    <div class="copa-badge" id="crBadge"></div>
+    <h2 class="rank-title" id="crTitle"></h2>
+    <p class="sub center" id="crSub"></p>
+    <div class="cr-grid" id="crGrid"></div>
+    <div class="next-wrap"><button class="btn gold next-btn" id="crNext"></button></div>
+  </div>
+</section>
+
+<section id="scrCopaEnd" class="screen hidden copa">
+  <button class="icon close" data-home aria-label="Início">✕</button>
+  <div class="copa-lobby">
+    <div class="confetti" id="confetti"></div>
+    <div class="copa-badge gold">Campeã da Copa do Mundo das Músicas 2026</div>
+    <div class="champ"><div class="vid"><div id="ytC"></div></div><div class="champ-t" id="champT"></div><div class="champ-a" id="champA"></div></div>
+    <div class="podium" id="podium"></div>
+    <h3 class="path-title">Caminho até o título</h3>
+    <ol class="path" id="champPath"></ol>
+    <div class="row-btns"><button class="btn gold" id="copaAgain">Novo sorteio</button><button class="btn" data-home>Início</button></div>
+  </div>
+</section>
+
 <div id="toast" class="toast hidden"></div>
 <script src="/app.js"></script>
+<script src="/copa.js"></script>
 </body>
 </html>

@@ -152,6 +152,7 @@ function liveBadge() {
   b.innerHTML = `<i class="dot ${lv.state}"></i>${esc(LIVE.name)} · ${lv.state === 'err' ? 'chat desconectado' : n === 1 ? '1 voto' : n + ' votos'}`;
 }
 function liveVote(id, u, n) {
+  if (window.copaVote && window.copaVote(id, u, n)) return;   // na Copa, o chat vota 1 ou 2 no confronto
   if (!lv.open || !(n >= 1 && n <= 10)) return;
   if (id) { if (lv.seen.has(id)) return; lv.seen.add(id); if (lv.seen.size > 3000) lv.seen.clear(); }
   lv.votes.delete(u); lv.votes.set(u, n);        // vale o último número de cada pessoa
@@ -187,7 +188,7 @@ function liveSim() {                             // canal "teste": um chat de me
   lv.state = 'on';
   lv.sim = setInterval(() => {
     const u = names[Math.floor(Math.random() * names.length)];
-    const r = Math.random(), n = r < .35 ? fav[0] : r < .55 ? fav[1] : 1 + Math.floor(Math.random() * 10);
+    const r = Math.random(), n = (window.copaSim && window.copaSim()) || (r < .35 ? fav[0] : r < .55 ? fav[1] : 1 + Math.floor(Math.random() * 10));
     liveVote(null, u, n);
   }, 350);
 }
@@ -294,10 +295,10 @@ const ICON = {
 };
 const MODES = [
   { id: 'brasil', t: 'Brasil', st: '', d: 'Salve Uma Música: 6 gêneros brasileiros, de 1980 a 2025. Dez músicas por ano, você salva uma. Jogue sozinho ou com o chat da sua live.' },
-  { id: 'intl', t: 'Internacional', st: 'Em produção', d: 'Os hits gringos, gênero por gênero. Hip Hop / Rap já está liberado (1980 a 2026); pop, rock, eletrônica, R&B, country e latina estão em produção.' },
+  { id: 'intl', t: 'Internacional', st: 'Em produção', d: 'Os hits gringos, gênero por gênero. Hip Hop / Rap já está liberado (1980 a 2026); pop, rock, eletrônica, country e latina estão em produção.' },
   { id: 'copa', t: 'Copa do Mundo das Músicas 2026', st: 'Em breve', d: 'As 128 músicas de 2026 em mata-mata, com o clipe de cada uma, até a grande final. O chat vota em cada confronto.' },
 ];
-const INTL = ['Pop', 'Hip Hop / Rap', 'Rock', 'Eletrônica', 'R&B', 'Country', 'Latina'];   // gêneros com categoria no catálogo (g: 'intl') ficam liberados
+const INTL = ['Pop', 'Hip Hop / Rap', 'Rock', 'Eletrônica', 'Country', 'Latina'];   // gêneros com categoria no catálogo (g: 'intl') ficam liberados
 const grp = c => (c && c.g === 'intl') ? 'intl' : 'brasil';
 const catsOf = m => CATS.filter(c => grp(c) === m);
 function modeCat(m) {                             // última categoria usada em cada aba (Brasil e Internacional guardam separado)
@@ -310,6 +311,7 @@ function nav(url, push) {                       // histórico do navegador: o bo
   push ? history.pushState(null, '', url) : history.replaceState(null, '', url);
 }
 function pickMode(id) {
+  if (id === 'copa' && window.copaGate) return window.copaGate();   // Copa: prévia fechada com senha (copa.js)
   if (SOON[id] && id !== 'intl') return openSoon(SOON[id]);
   if (MODE !== id) nav(location.pathname + (id === 'brasil' ? '#/brasil' : '#/internacional'), true);
   MODE = id; home();
@@ -591,6 +593,7 @@ function route() {
   const [id, a, b] = location.hash.replace(/^#\/?/, '').split('/');
   if (id === 'brasil') { MODE = 'brasil'; return home(); }
   if (id === 'internacional') { MODE = 'intl'; return home(); }
+  if (id === 'copa' && window.copaRoute) return window.copaRoute(a);
   const c = CATS.find(x => x.id === id);
   if (!c) { MODE = null; return home(); }
   MODE = grp(c);
