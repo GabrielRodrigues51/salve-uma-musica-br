@@ -327,6 +327,14 @@ function pickMode(id) {
   if (MODE !== id) nav(location.pathname + (id === 'brasil' ? '#/brasil' : '#/internacional'), true);
   MODE = id; home();
 }
+function dragScroll(el) {                       // arrastar com o mouse para o lado (no celular o dedo já arrasta)
+  if (!el || el._drag) return; el._drag = 1;
+  let x0 = 0, s0 = 0, down = false, moved = false;
+  el.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; down = true; moved = false; x0 = e.clientX; s0 = el.scrollLeft; });
+  addEventListener('pointermove', e => { if (!down) return; const dx = e.clientX - x0; if (Math.abs(dx) > 5) { moved = true; el.classList.add('drag'); } if (moved) el.scrollLeft = s0 - dx; });
+  addEventListener('pointerup', () => { if (!down) return; down = false; setTimeout(() => el.classList.remove('drag'), 0); });
+  el.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+}
 function renderModes() {
   const prod = m => m.st === 'Em produção' || m.st === 'Testes finais';
   const badge = m => m.st ? `<span class="tag${prod(m) ? ' prod' : ''}">${m.st}</span>` : '';
@@ -337,6 +345,7 @@ function renderModes() {
       <span class="mc-icon">${locked(m) ? LOCK : ICON[m.id]}</span><span class="mc-t">${esc(m.t)}</span><span class="mc-d">${esc(m.d)}</span>
       ${m.st ? badge(m) : '<span class="mc-go">Jogar →</span>'}</button>`).join('');
   $$('#modeCards .mode-card').forEach(b => b.onclick = () => pickMode(b.dataset.id));
+  dragScroll($('#modeCards'));
 }
 $('#cupClose').onclick = () => $('#cup').classList.add('hidden');
 $('#cup').onclick = e => { if (e.target.id === 'cup') $('#cup').classList.add('hidden'); };

@@ -513,3 +513,14 @@ body.vice .vc-l2,body.vice .vc-l3{color:#fff!important;text-shadow:0 0 18px rgba
 .cp-y b{font-family:"Bebas Neue",sans-serif;font-size:24px;letter-spacing:.04em;color:#fff;line-height:1}
 .cp-y span{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--gold)}
 @media(max-width:560px){.cp-grid{grid-template-columns:repeat(3,1fr)}}
+/* Portal: os quadrados ficam numa fileira só. Se não couberem, viram uma faixa que se arrasta para o lado */
+.mode-cards{display:flex!important;gap:clamp(10px,.9vw,18px);width:min(1240px,96vw);overflow-x:auto;overflow-y:visible;scroll-snap-type:x mandatory;scrollbar-width:none;padding:6px 2px 10px;cursor:grab;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.mode-cards::-webkit-scrollbar{display:none}
+.mode-cards.drag{cursor:grabbing;scroll-snap-type:none}
+.mode-cards.drag .mode-card{pointer-events:none}
+.mode-card{flex:0 0 calc((100% - 3 * clamp(10px,.9vw,18px)) / 4);min-width:250px;scroll-snap-align:start;padding:clamp(16px,1.2vw,26px) clamp(12px,.9vw,18px)}
+.mode-card .mc-t{font-size:clamp(20px,1.4vw,30px)}
+.mode-card .mc-d{font-size:clamp(12.5px,.8vw,16px)}
+@media (max-width:1080px){.mode-card{flex-basis:calc((100% - 2 * 12px) / 2.5);min-width:0}}
+@media (max-width:760px){.mode-cards{width:100vw;padding:6px 4vw 10px;scroll-padding:0 4vw}.mode-card{flex-basis:46vw}}
+@media (max-width:560px){.mode-card{flex-basis:62vw}}
