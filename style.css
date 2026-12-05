@@ -278,7 +278,8 @@ body:not(.portal) #scrHome .cats button{font-size:clamp(20px,1.45vw,32px);paddin
 .seg button{padding:6px 12px;font-size:17px;color:var(--gold);background:rgba(13,11,10,.7)}
 .seg button+button{border-left:1px solid rgba(255,194,26,.35)}
 .seg button.on{background:var(--gold);color:#1a1300}
-.copa-chat{font-family:system-ui,sans-serif;letter-spacing:0;font-size:14px;color:#e9e2d5;margin:0 0 16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+.copa-chat{font-family:system-ui,sans-serif;letter-spacing:0;font-size:14px;color:#e9e2d5;margin:0 0 16px;text-align:center}
+.copa-chat .dot,.copa-chat .kick{vertical-align:-1px;margin-right:6px}
 .copa-chat b{color:var(--gold)}
 .copa-chat .dot{width:9px;height:9px;border-radius:50%;background:#53fc18;display:inline-block;box-shadow:0 0 8px #53fc18}
 @media (max-width:760px){.copa-opts{grid-template-columns:1fr}}
@@ -379,3 +380,91 @@ body:not(.portal) #scrHome .cats button{font-size:clamp(20px,1.45vw,32px);paddin
 .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1}
 .confetti i{position:absolute;top:-20px;width:8px;height:14px;border-radius:2px;opacity:.9;animation:fall 4.5s linear infinite}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+
+/* ===== tema Vice City (GTA VI) só nas telas da Copa ===== */
+body.vice{--pk:#f143a2;--cy:#36c5e0;--sun1:#ffcb60;--sun2:#ff8f5a;--sun3:#f15596;--vio:#2a0e52;--deep:#14072b}
+body.vice .bg{background:linear-gradient(180deg,#0c0420 0%,#1d0a3d 30%,#3b146b 55%,#7b208f 74%,#c9349b 88%,#f36a78 100%);opacity:1}
+body.vice .bg::after{background:radial-gradient(ellipse at 50% 110%,rgba(255,155,85,.35) 0%,rgba(0,0,0,0) 45%),linear-gradient(180deg,rgba(8,2,20,.55) 0%,rgba(8,2,20,.35) 60%,rgba(8,2,20,.55) 100%)}
+body.vice .bg::before{content:"";position:absolute;left:0;right:0;bottom:0;height:34vh;opacity:.25;background:
+  repeating-linear-gradient(90deg,rgba(255,120,200,.6) 0 1px,transparent 1px 80px),repeating-linear-gradient(180deg,rgba(255,120,200,.6) 0 1px,transparent 1px 40px);
+  transform:perspective(300px) rotateX(55deg);transform-origin:bottom;mask-image:linear-gradient(180deg,transparent,#000 70%)}
+body.vice .btn{border-color:rgba(255,255,255,.55);background:rgba(20,7,43,.75);color:#fff}
+body.vice .btn:hover{border-color:var(--pk);box-shadow:0 0 14px rgba(241,67,162,.45)}
+body.vice .btn.gold{background:linear-gradient(90deg,var(--sun3),var(--sun2) 55%,var(--sun1));border-color:transparent;color:#1a0526;text-shadow:none;box-shadow:0 4px 22px rgba(241,85,150,.4)}
+body.vice .icon.close{border-color:rgba(255,255,255,.5);background:rgba(20,7,43,.7)}
+body.vice .cat-info,body.vice .tagline{text-shadow:0 1px 4px #000}
+/* título */
+.vc-sun{position:absolute;top:1vh;left:50%;width:clamp(200px,21vw,380px);aspect-ratio:1;transform:translateX(-50%);border-radius:50%;z-index:-1;opacity:.42;
+  background:linear-gradient(180deg,#ffcb60 0%,#ff8f5a 45%,#f15596 80%);
+  -webkit-mask:repeating-linear-gradient(180deg,#000 0 14px,transparent 14px 20px);mask:repeating-linear-gradient(180deg,#000 0 14px,transparent 14px 20px);filter:blur(.3px) drop-shadow(0 0 40px rgba(255,120,120,.6))}
+.vc-title{display:flex;flex-direction:column;align-items:center;margin:2vh 0 6px;line-height:.9;font-weight:400}
+.vc-l1{font-family:Anton,Impact,sans-serif;text-transform:uppercase;font-size:clamp(46px,min(6.2vw,10vh),112px);letter-spacing:.02em;color:#fff;
+  text-shadow:0 0 18px rgba(241,67,162,.75),0 4px 0 #3b146b,0 6px 22px rgba(0,0,0,.6)}
+.vc-l2{font-family:"Kaushan Script",cursive;font-size:clamp(44px,min(5.4vw,9vh),100px);margin-top:-.08em;transform:rotate(-4deg);
+  background:linear-gradient(90deg,#ffcb60,#ff8f5a 40%,#f15596 75%,#c739c3);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 rgba(20,7,43,.9)) drop-shadow(0 0 16px rgba(241,85,150,.55));padding:0 .15em}
+.vc-l3{font-family:Anton,Impact,sans-serif;font-size:clamp(26px,2.6vw,48px);letter-spacing:.35em;margin-top:6px;padding-left:.35em;color:transparent;-webkit-text-stroke:1.5px var(--cy);text-shadow:0 0 14px rgba(54,197,224,.8)}
+body.vice .copa-lobby{position:relative}
+body.vice .copa-badge{background:var(--pk);box-shadow:0 0 16px rgba(241,67,162,.6)}
+body.vice .copa-badge.gold{background:linear-gradient(90deg,var(--sun1),var(--sun2));color:#1a0526}
+body.vice .opt{background:rgba(20,7,43,.78);border-color:rgba(241,67,162,.35)}
+body.vice .seg{border-color:rgba(54,197,224,.7)}
+body.vice .seg button{color:#fff;background:rgba(20,7,43,.7)}
+body.vice .seg button+button{border-left-color:rgba(54,197,224,.45)}
+body.vice .seg button.on{background:var(--cy);color:#0c0420}
+body.vice .copa-chat b,body.vice .vs-hint b{color:var(--sun1)}
+.copa-chat .kick{font-size:16px}
+.live-btn{display:flex;align-items:center;justify-content:center;gap:8px}
+.live-btn .kick{font-size:20px}
+/* confronto */
+body.vice .duel-cup{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.06em;background:linear-gradient(90deg,#ffcb60,#ff8f5a 45%,#f15596);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px rgba(241,85,150,.5))}
+body.vice .round-pill{background:rgba(20,7,43,.85);border-color:rgba(54,197,224,.6)}
+body.vice .round-pill b{color:var(--sun1)}
+body.vice .duel-exit{background:rgba(20,7,43,.75);color:#fff}
+body.vice .duel-prog i{background:linear-gradient(90deg,var(--pk),var(--sun2),var(--sun1))}
+body.vice .side{border-color:var(--pk);background:rgba(20,7,43,.86)}
+body.vice .side.b{border-color:var(--cy)}
+body.vice .side.on-air{box-shadow:0 0 0 2px rgba(255,255,255,.12),0 0 36px rgba(241,67,162,.6)}
+body.vice .side.b.on-air{box-shadow:0 0 0 2px rgba(255,255,255,.12),0 0 36px rgba(54,197,224,.6)}
+body.vice .snum,body.vice .sbtns .pick,body.vice .vmeter .bar i,body.vice .feed li{--c:var(--pk)}
+body.vice .snum{background:var(--pk)}
+body.vice .side.b .snum{background:var(--cy);color:#0c0420}
+body.vice .st{color:#fff;text-shadow:0 0 12px rgba(241,67,162,.5)}
+body.vice .side.b .st{text-shadow:0 0 12px rgba(54,197,224,.5)}
+body.vice .vmeter .bar i{background:linear-gradient(90deg,#c739c3,var(--pk))}
+body.vice .side.b .vmeter .bar i{background:linear-gradient(90deg,#335dce,var(--cy))}
+body.vice .vm .vp{color:var(--sun1)}
+body.vice .sbtns .pick{background:var(--pk);border-color:var(--pk)}
+body.vice .side.b .sbtns .pick{background:var(--cy);border-color:var(--cy);color:#0c0420}
+body.vice .vs{font-family:Anton,Impact,sans-serif;font-style:normal;background:linear-gradient(90deg,var(--pk) 0 50%,var(--cy) 50% 100%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 14px rgba(241,67,162,.55)) drop-shadow(0 4px 0 #14072b)}
+body.vice .ring .rfg{stroke:var(--sun1)}
+body.vice .ring.low .rfg{stroke:var(--pk)}
+body.vice .feed li{background:rgba(20,7,43,.85);border-left-color:var(--pk)}
+body.vice .feed li.v2{border-left-color:var(--cy)}
+body.vice .side.win{border-color:var(--sun1);box-shadow:0 0 0 3px rgba(255,203,96,.35),0 0 60px rgba(255,143,90,.5);animation:winpop .6s ease}
+body.vice .ribbon{background:linear-gradient(90deg,var(--sun1),var(--sun2));color:#1a0526}
+@keyframes winpop{0%{transform:scale(1)}40%{transform:scale(1.035)}100%{transform:scale(1.01)}}
+.vs-btns{align-items:center}
+.vb-l{font-family:system-ui,sans-serif;letter-spacing:0;font-size:12px;color:#cfc6e8;text-transform:uppercase}
+.vb-row{display:flex;gap:8px;width:100%}
+.vb-row .btn{flex:1}
+#voteClose{width:100%;font-size:clamp(16px,1.1vw,21px);padding:8px 10px}
+.duel-foot{display:flex;justify-content:center;margin:18px 0 0;min-height:56px}
+.duel-foot .btn{font-size:clamp(20px,1.4vw,28px);padding:10px 34px}
+/* abertura de fase */
+.phase{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(59,20,107,.92) 0%,rgba(12,4,32,.96) 70%);animation:fade .35s}
+.phase.out{animation:phout .6s forwards}
+@keyframes phout{to{opacity:0}}
+.ph-in{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;animation:phin .8s cubic-bezier(.2,1.4,.4,1)}
+@keyframes phin{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.ph-k{font-family:"Kaushan Script",cursive;font-size:clamp(34px,4vw,70px);color:var(--cy,#36c5e0);text-shadow:0 0 18px rgba(54,197,224,.8)}
+.ph-t{font-family:Anton,Impact,sans-serif;text-transform:uppercase;font-size:clamp(56px,9vw,170px);line-height:.95;background:linear-gradient(180deg,#ffcb60,#ff8f5a 50%,#f15596);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 24px rgba(241,85,150,.6)) drop-shadow(0 6px 0 #14072b)}
+.ph-s{font-family:system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;font-size:clamp(14px,1.2vw,22px);color:#fff;opacity:.85}
+.phase.final .ph-t{font-size:clamp(64px,11vw,200px)}
+/* rodada / campeã no tema */
+body.vice .rank-title{font-family:Anton,Impact,sans-serif;font-weight:400;color:#fff;text-shadow:0 0 16px rgba(241,67,162,.6)}
+body.vice .cr-item,body.vice .pod,body.vice .path li{background:rgba(20,7,43,.85);border-color:rgba(241,67,162,.3)}
+body.vice .cr-item b,body.vice .pod b,body.vice .path .pr{color:var(--sun1)}
+body.vice .champ .vid{border-color:var(--sun1);box-shadow:0 0 70px rgba(255,143,90,.5)}
+body.vice .champ-t{font-family:Anton,Impact,sans-serif;font-weight:400;color:#fff;text-shadow:0 0 18px rgba(241,67,162,.7)}
+body.vice .path-title{font-family:Anton,Impact,sans-serif;color:var(--cy)}
+body.vice .gate-form input{background:#14072b}

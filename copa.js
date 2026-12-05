@@ -2,7 +2,8 @@
 (() => {
   const ROUND = { 128: 'Rodada de 128', 64: 'Rodada de 64', 32: 'Rodada de 32', 16: 'Oitavas de final', 8: 'Quartas de final', 4: 'Semifinal', 2: 'Final' };
   const NEXT = { 128: 'Rodada de 64', 64: 'Rodada de 32', 32: 'Oitavas de final', 16: 'Quartas de final', 8: 'Semifinal', 4: 'Final' };
-  const cfg = Object.assign({ time: 30, start: 30, alt: 1, auto: 0 }, ls.get('copa_cfg', {}));
+  const cfg = Object.assign({ start: 30, auto: 0 }, ls.get('copa_cfg', {}));
+  const PHASE = { 128: ['1ª fase', 'Rodada de 128', '64 confrontos'], 64: ['2ª fase', 'Rodada de 64', '32 confrontos'], 32: ['3ª fase', 'Rodada de 32', '16 confrontos'], 16: ['4ª fase', 'Oitavas de final', '8 confrontos'], 8: ['5ª fase', 'Quartas de final', '4 confrontos'], 4: ['6ª fase', 'Semifinal', '2 confrontos'], 2: ['Chegou a hora', 'A grande final', 'Só uma pode ser a campeã'] };
   const saveCfg = () => ls.set('copa_cfg', cfg);
   let SONGS = null;                                    // lista que vem do servidor depois da senha
   let st = ls.get('copa_state', null);                 // {order, cur, next, i, hist, champ}
@@ -13,6 +14,9 @@
   };
   const thumb = id => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
   const flag = s => s.o === 'BR' ? '🇧🇷 Brasil' : '🌎 Internacional';
+
+  const _show = show, COPA_SCR = ['scrCopa', 'scrDuel', 'scrCopaRound', 'scrCopaEnd'];
+  show = id => { _show(id); document.body.classList.toggle('vice', COPA_SCR.includes(id)); };   // tema Vice City só na Copa
 
   // ---------- senha ----------
   async function load(pw) {
@@ -59,16 +63,17 @@
     nav(location.pathname + '#/copa', push);
     const br = SONGS.filter(s => s.o === 'BR').length;
     $('#copaStats').textContent = `${SONGS.length} músicas de 2026 · ${br} brasileiras e ${SONGS.length - br} internacionais · 7 fases até a final`;
-    seg('optTime', 'time'); seg('optStart', 'start'); seg('optAlt', 'alt'); seg('optAuto', 'auto');
+    seg('optStart', 'start'); seg('optAuto', 'auto');
     $('#copaChat').innerHTML = LIVE
-      ? `<i class="dot on"></i>Chat conectado: <b>${esc(LIVE.name)}</b>. O chat vota digitando <b>1</b> ou <b>2</b>.`
-      : 'Sem chat conectado: você escolhe cada confronto. Para o chat votar, conecte o <b>Modo live</b> na tela inicial.';
-    $('#copaLive').textContent = LIVE ? 'Trocar o canal do chat' : 'Conectar o chat da Kick';
+      ? `<i class="dot on"></i><i class="kick" aria-label="Kick"></i>Modo live: <b>${esc(LIVE.name)}</b>. O chat vota digitando <b>1</b> ou <b>2</b>.`
+      : '<i class="kick" aria-label="Kick"></i>Sem chat conectado: você escolhe cada confronto. Ative o <b>Modo live</b> para o chat da Kick votar.';
+    $('#copaLive').querySelector('span').textContent = LIVE ? `Modo live: ${LIVE.name} (trocar)` : 'Ativar o Modo live';
     const valid = st && st.cur && st.cur.every(i => SONGS[i]);
     const cont = valid && !st.champ;
     $('#copaCont').classList.toggle('hidden', !cont);
     if (cont) $('#copaCont').textContent = `Continuar · ${ROUND[st.cur.length]} ${st.i / 2 + 1}/${st.cur.length / 2}`;
     $('#copaNew').classList.toggle('gold', !cont);
+    $('#copaNew').textContent = cont ? 'Novo jogo' : 'Iniciar Copa';
     document.body.classList.remove('portal');
     show('scrCopa');
   }
@@ -79,9 +84,9 @@
   }
   $('#copaNew').onclick = () => {
     if (st && !st.champ && st.hist.length && !confirm('Começar um novo sorteio? O torneio atual será perdido.')) return;
-    st = { cur: shuffle(SONGS.map((_, i) => i)), next: [], i: 0, hist: [], champ: null }; save(); duel(true);
+    st = { cur: shuffle(SONGS.map((_, i) => i)), next: [], i: 0, hist: [], champ: null }; save(); duel(true, true);
   };
-  $('#copaCont').onclick = () => duel(true);
+  $('#copaCont').onclick = () => duel(true, st.i === 0);
   $('#copaLive').onclick = () => { MODE = null; home(); $('#livePanel').classList.add('open'); };
   $('#copaAgain').onclick = () => { st = null; save(); lobby(true); };
   $$('.copa [data-home]').forEach(b => b.onclick = () => { leaveDuel(); MODE = null; home(); });
@@ -103,22 +108,37 @@
     D.players[slot] = new YT.Player('yt' + slot.toUpperCase(), {
       videoId: id, host: 'https://www.youtube-nocookie.com',
       playerVars: { start, rel: 0, modestbranding: 1, playsinline: 1, autoplay: 0, origin: location.origin },
-      events: { onReady: e => { if (play === true) e.target.playVideo(); else if (play === 'cue') e.target.cueVideoById({ videoId: id, startSeconds: start }); } },
+      events: {
+        onReady: e => { if (play === true) e.target.playVideo(); },
+        onStateChange: e => { if (e.data === 1) solo(slot); },   // começou a tocar: a outra para na hora
+      },
     });
   }
-  function hear(slot) {                                // toca um clipe e pausa o outro
+  function solo(slot) {                                // só um clipe toca por vez: pausa o outro
+    if (slot === 'c') return;
     D.playing = slot;
-    for (const s of ['a', 'b']) {
-      const p = D.players[s]; if (!p || !p.playVideo) continue;
-      try { s === slot ? (p.unMute(), p.playVideo()) : p.pauseVideo(); } catch {}
-    }
+    const o = D.players[slot === 'a' ? 'b' : 'a'];
+    try { if (o && o.getPlayerState && o.getPlayerState() === 1) o.pauseVideo(); } catch {}
     $('#sideA').classList.toggle('on-air', slot === 'a'); $('#sideB').classList.toggle('on-air', slot === 'b');
   }
-  function stopAlt() { clearInterval(D.altT); D.altT = null; }
+  function hear(slot) {                                // toca um clipe (a outra para sozinha)
+    const p = D.players[slot]; if (!p || !p.playVideo) return;
+    try { p.unMute(); p.playVideo(); } catch {}
+    solo(slot);
+  }
+  function stopAlt() {}
 
   // ---------- confronto ----------
   function cur() { return [st.cur[st.i], st.cur[st.i + 1]]; }
-  async function duel(push) {
+  function phase(n, cb) {                             // animação de abertura de cada fase
+    const [k, t, sub] = PHASE[n], el = $('#phase');
+    $('#phK').textContent = k; $('#phT').textContent = t; $('#phS').textContent = sub;
+    el.classList.remove('hidden', 'out'); el.classList.toggle('final', n === 2);
+    clearTimeout(phase.t1); clearTimeout(phase.t2);
+    phase.t1 = setTimeout(() => el.classList.add('out'), 2600);
+    phase.t2 = setTimeout(() => { el.classList.add('hidden'); cb && cb(); }, 3200);
+  }
+  async function duel(push, intro) {
     if (!st) return lobby(false);
     if (st.champ != null) return end();
     nav(location.pathname + '#/copa/duelo', !!push);
@@ -137,34 +157,32 @@
     });
     $('#feed').innerHTML = ''; $('#nextDuel').classList.add('hidden');
     meters(); ring(); hint();
-    $('#voteBtn').classList.toggle('hidden', !LIVE);
-    $('#voteBtn').textContent = 'Abrir votação';
+    $('#voteBtns').classList.toggle('hidden', !LIVE); $('#voteClose').classList.add('hidden');
     $('#feed').classList.toggle('hidden', !LIVE);
     $('#ring').classList.toggle('hidden', !LIVE);
     if (LIVE && !lv.es.length && !lv.sim) liveStart();   // conexão com o chat fica aberta durante a Copa
+    if (intro) phase(n);
     await yt();
     if (D.a !== a) return;                               // trocou de confronto enquanto carregava
-    player('a', SONGS[a].yt, cfg.start, true);
-    player('b', SONGS[b].yt, cfg.start, 'cue');
-    $('#sideA').classList.add('on-air'); D.playing = 'a';
-    if (cfg.alt) { let s = 'a'; D.altT = setInterval(() => { s = s === 'a' ? 'b' : 'a'; hear(s); }, 15000); }
-    if (LIVE) openVote();
+    player('a', SONGS[a].yt, cfg.start, !intro);         // a da esquerda já começa tocando (depois da abertura da fase)
+    player('b', SONGS[b].yt, cfg.start, false);
+    if (intro) setTimeout(() => { if (D.a === a && !D.decided) hear('a'); }, 3300);
   }
   function hint(txt) {
     $('#vsHint').innerHTML = txt || (LIVE
-      ? (D.open ? 'Digite <b>1</b> ou <b>2</b> no chat' : 'Abra a votação para o chat escolher')
+      ? (D.open ? 'Digite <b>1</b> ou <b>2</b> no chat' : 'Ouça os dois clipes. Quando quiser, abra a votação do chat.')
       : 'Escolha a sua favorita');
   }
-  function openVote() {
+  function openVote(sec) {
     if (D.decided) return;
-    D.open = true; D.votes = new Map(); D.dur = cfg.time; simBias = .25 + Math.random() * .5; D.t0 = Date.now(); D.seen.clear();
-    $('#voteBtn').textContent = 'Encerrar votação';
+    D.open = true; D.votes = new Map(); D.dur = sec || 30; simBias = .25 + Math.random() * .5; D.t0 = Date.now(); D.seen.clear();
+    $('#voteBtns').classList.add('hidden'); $('#voteClose').classList.remove('hidden');
     clearInterval(D.tick); D.tick = setInterval(ring, 250); ring(); meters(); hint();
   }
   function closeVote() {
     if (!D.open) return;
     D.open = false; clearInterval(D.tick); ring();
-    $('#voteBtn').textContent = 'Reabrir votação';
+    $('#voteClose').classList.add('hidden'); $('#voteBtns').classList.remove('hidden'); $('#voteBtns .vb-l').textContent = 'Reabrir votação';
     const [va, vb] = counts();
     if (va === vb) { hint(va ? '<b>Empate!</b> Escolha você qual passa, ou reabra a votação.' : 'Ninguém votou. Escolha você qual passa, ou reabra a votação.'); return; }
     decide(va > vb ? 'a' : 'b');
@@ -221,7 +239,7 @@
     if (last && st.next.length === 1) st.champ = w;
     save();
     hint(`<b>${esc(SONGS[w].t)}</b> segue na Copa${LIVE && va + vb ? ` com ${fmtPct(100 * Math.max(va, vb) / (va + vb))} dos votos` : ''}`);
-    $('#voteBtn').classList.add('hidden');
+    $('#voteBtns').classList.add('hidden'); $('#voteClose').classList.add('hidden');
     const nb = $('#nextDuel'); nb.classList.remove('hidden');
     nb.textContent = st.champ != null ? 'Ver a campeã →' : last ? `Fim da ${ROUND[st.cur.length]} →` : 'Próximo confronto →';
     if (cfg.auto) { clearTimeout(D.autoT); D.autoT = setTimeout(() => nb.click(), 6000); }
@@ -230,7 +248,7 @@
     clearTimeout(D.autoT);
     if (st.champ != null) return end(true);
     if (st.i >= st.cur.length) return roundDone();
-    duel(false);
+    duel(false, false);
   }
   function roundDone() {
     leaveDuel(true);
@@ -244,7 +262,7 @@
       return `<div class="cr-item"><img src="${thumb(SONGS[i].yt)}" alt="" loading="lazy"><div><b>${esc(SONGS[i].t)}</b><span>${esc(SONGS[i].a)}</span><span class="cr-vs">x ${esc(SONGS[o].t)}${h.chat && tot ? ` · <em>${fmtPct(100 * mine / tot)}</em>` : ''}</span></div></div>`;
     }).join('');
     $('#crNext').textContent = `Começar ${NEXT[n]} →`;
-    $('#crNext').onclick = () => { st.cur = st.next; st.next = []; st.i = 0; save(); duel(true); };
+    $('#crNext').onclick = () => { st.cur = st.next; st.next = []; st.i = 0; save(); duel(true, true); };
     show('scrCopaRound');
   }
   async function end(push) {
@@ -263,6 +281,10 @@
     }).join('');
     $('#confetti').innerHTML = Array.from({ length: 60 }, (_, i) => `<i style="left:${Math.random() * 100}%;animation-delay:${(Math.random() * 3).toFixed(2)}s;background:${['#ffc21a', '#fff3c4', '#e5484d', '#3b82f6', '#53fc18'][i % 5]}"></i>`).join('');
     show('scrCopaEnd'); document.body.classList.remove('portal');
+    if (push) {                                        // anúncio da campeã antes de mostrar a tela
+      const pe = $('#phaseEnd'); $('#phET').textContent = c.t; $('#phEA').textContent = c.a;
+      pe.classList.remove('hidden', 'out'); setTimeout(() => pe.classList.add('out'), 3000); setTimeout(() => pe.classList.add('hidden'), 3600);
+    }
     await yt(); player('c', c.yt, cfg.start, true);
   }
   function leaveDuel(keepChat) {
@@ -276,7 +298,8 @@
   $('#sideB .pick').onclick = () => decide('b');
   $('#sideA .snd').onclick = () => { stopAlt(); hear('a'); };
   $('#sideB .snd').onclick = () => { stopAlt(); hear('b'); };
-  $('#voteBtn').onclick = () => (D.open ? closeVote() : openVote());
+  $$('#voteBtns [data-t]').forEach(b => b.onclick = () => openVote(+b.dataset.t));
+  $('#voteClose').onclick = closeVote;
   $('#nextDuel').onclick = advance;
   $('#duelExit').onclick = () => lobby(true);
   document.addEventListener('keydown', e => {
@@ -285,7 +308,7 @@
     else if (e.key === '2') decide('b');
     else if (e.key === 'q' || e.key === 'Q') { stopAlt(); hear('a'); }
     else if (e.key === 'w' || e.key === 'W') { stopAlt(); hear('b'); }
-    else if (e.key === ' ' && LIVE && !D.decided) { e.preventDefault(); D.open ? closeVote() : openVote(); }
+    else if (e.key === ' ' && LIVE && !D.decided) { e.preventDefault(); D.open ? closeVote() : openVote(30); }
     else if (e.key === 'Enter' && D.decided) advance();
   });
 })();
