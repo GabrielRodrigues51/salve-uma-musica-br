@@ -275,8 +275,7 @@ $('#pixCopy').onclick = async () => {
 const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><rect x="4.5" y="10" width="15" height="11" rx="2.5" fill="currentColor"/></svg>';
 const SOON = {
   copa: { t: 'Copa do Mundo das Músicas 2026', tag: 'Em breve', p: ['As 128 músicas que marcaram 2026, brasileiras e gringas, num mata-mata com o clipe de cada uma. Uma contra a outra, rodada por rodada, até a grande final.', 'No Modo live, o chat vota em cada confronto.'] },
-  albuns: { t: 'Batalha de Álbuns', tag: 'Em breve', p: ['Os álbuns que marcaram a música, brasileiros e gringos, frente a frente: capa, faixas principais e confrontos até o melhor álbum.', 'No Modo live, o chat escolhe o vencedor.'] },
-  intl: { t: 'Salve Uma Música Gringa', tag: 'Em produção', p: ['Estamos montando o catálogo gringo agora: dez músicas por ano em cada gênero, e você salva uma.', 'Assim que um gênero ficar pronto, ele abre aqui.'] },
+  intl: { t: 'Salve Uma Música Gringa', tag: 'Em produção', p: ['Este gênero ainda está sendo montado: dez músicas por ano, e você salva uma.', 'Hip Hop / Rap já está liberado. Os outros gêneros abrem aqui assim que ficarem prontos.'] },
 };
 function openSoon(s, title) {
   $('#cupTitle').textContent = title || s.t;
@@ -295,11 +294,16 @@ const ICON = {
 };
 const MODES = [
   { id: 'brasil', t: 'Brasil', st: '', d: 'Salve Uma Música: 6 gêneros brasileiros, de 1980 a 2025. Dez músicas por ano, você salva uma. Jogue sozinho ou com o chat da sua live.' },
-  { id: 'intl', t: 'Internacional', st: 'Em produção', d: 'Os hits gringos de pop, hip hop/rap, rock, eletrônica, R&B, country e latina. O catálogo está sendo montado.' },
+  { id: 'intl', t: 'Internacional', st: 'Em produção', d: 'Os hits gringos, gênero por gênero. Hip Hop / Rap já está liberado (1980 a 2026); pop, rock, eletrônica, R&B, country e latina estão em produção.' },
   { id: 'copa', t: 'Copa do Mundo das Músicas 2026', st: 'Em breve', d: 'As 128 músicas de 2026 em mata-mata, com o clipe de cada uma, até a grande final. O chat vota em cada confronto.' },
-  { id: 'albuns', t: 'Álbuns', st: 'Em breve', d: 'Os álbuns que marcaram a música, brasileiros e gringos, frente a frente até o melhor álbum.' },
 ];
-const INTL = ['Pop', 'Hip Hop / Rap', 'Rock', 'Eletrônica', 'R&B', 'Country', 'Latina'];
+const INTL = ['Pop', 'Hip Hop / Rap', 'Rock', 'Eletrônica', 'R&B', 'Country', 'Latina'];   // gêneros com categoria no catálogo (g: 'intl') ficam liberados
+const grp = c => (c && c.g === 'intl') ? 'intl' : 'brasil';
+const catsOf = m => CATS.filter(c => grp(c) === m);
+function modeCat(m) {                             // última categoria usada em cada aba (Brasil e Internacional guardam separado)
+  const L = catsOf(m), id = m === 'intl' ? settings.icat : settings.cat;
+  return L.find(c => c.id === id) || L[0];
+}
 function nav(url, push) {                       // histórico do navegador: o botão voltar anda pelas telas do site
   const cur = location.pathname + location.hash;
   if (url === cur) return;
@@ -324,12 +328,13 @@ $('#cup').onclick = e => { if (e.target.id === 'cup') $('#cup').classList.add('h
 
 // ---------- home ----------
 function renderCats(el, active, onPick) {
-  el.innerHTML = CATS.map(c => `<button data-id="${c.id}" class="${c.id === active ? 'on' : ''}">${esc(c.nome)}</button>`).join('');
+  const g = grp(CATS.find(c => c.id === active));
+  el.innerHTML = catsOf(g).map(c => `<button data-id="${c.id}" class="${c.id === active ? 'on' : ''}">${esc(c.nome)}</button>`).join('');
   el.querySelectorAll('button').forEach(b => b.onclick = () => onPick(b.dataset.id));
 }
 function home() {
   seq++; stopClip(); liveStop(); livePanel();
-  CAT = CATS.find(c => c.id === settings.cat) || CATS[0];
+  CAT = modeCat(MODE === 'intl' ? 'intl' : 'brasil');
   YEARS = Object.keys(CAT.years).sort();
   prog = loadProg(CAT.id);
   renderModes();
@@ -337,20 +342,22 @@ function home() {
   $('#cats').classList.toggle('hidden', !br && !intl);
   if (br) renderCats($('#cats'), CAT.id, id => { settings.cat = id; saveSettings(); home(); });
   if (intl) {
-    $('#cats').innerHTML = INTL.map(g => `<button class="intl-g">${esc(g)}<span class="tag prod">Em produção</span></button>`).join('');
-    $$('#cats .intl-g').forEach((b, i) => b.onclick = () => openSoon(SOON.intl, `${INTL[i]} internacional`));
+    const ic = catsOf('intl');
+    $('#cats').innerHTML = INTL.map(g => { const c = ic.find(x => x.nome === g);
+      return c ? `<button data-id="${c.id}" class="${c.id === CAT.id ? 'on' : ''}">${esc(g)}</button>` : `<button class="intl-g" data-g="${esc(g)}">${esc(g)}<span class="tag prod">Em produção</span></button>`; }).join('');
+    $$('#cats button').forEach(b => b.onclick = () => b.dataset.id ? (settings.icat = b.dataset.id, saveSettings(), home()) : openSoon(SOON.intl, `${b.dataset.g} internacional`));
   }
   $('#homeTitle').innerHTML = br ? 'Salve<br>Uma Música' : intl ? 'Salve Uma<br>Música Gringa' : 'Escolha<br>Sua Música';
   $('#homeTitle').classList.toggle('small', intl);
   $('#homeTag').textContent = br ? 'Dez músicas por ano. Você só pode salvar uma.' : intl ? 'Os hits internacionais, gênero por gênero.' : 'Jogos de música para jogar sozinho ou com o chat da sua live.';
-  $('#intlInfo').classList.toggle('hidden', !intl);
-  $('#menu').classList.toggle('hidden', !br);
-  $('#catInfo').classList.toggle('hidden', !br);
+  $('#intlInfo').classList.add('hidden');
+  $('#menu').classList.toggle('hidden', !br && !intl);
+  $('#catInfo').classList.toggle('hidden', !br && !intl);
   const n = Object.keys(prog.picks).length;
   $('#mContinue').classList.toggle('hidden', n === 0 || n === YEARS.length);
   $('#mContinue').textContent = `Continuar (${n}/${YEARS.length})`;
   $('#mNew').classList.toggle('gold', n === 0);
-  $('#catInfo').textContent = `${CAT.nome}: ${CAT.ini}–${CAT.fim} · ${YEARS.length} anos · 10 músicas por ano`;
+  $('#catInfo').textContent = `${CAT.nome}${intl ? ' internacional' : ''}: ${CAT.ini}–${CAT.fim} · ${YEARS.length} anos · 10 músicas por ano`;
   nav(location.pathname + (br ? '#/brasil' : intl ? '#/internacional' : ''), false);
   document.body.classList.toggle('live', !!LIVE);
   document.body.classList.toggle('portal', !MODE);
@@ -586,8 +593,9 @@ function route() {
   if (id === 'internacional') { MODE = 'intl'; return home(); }
   const c = CATS.find(x => x.id === id);
   if (!c) { MODE = null; return home(); }
-  MODE = 'brasil';
-  settings.cat = id; saveSettings();
+  MODE = grp(c);
+  if (MODE === 'intl') settings.icat = id; else settings.cat = id;
+  saveSettings();
   CAT = c; YEARS = Object.keys(c.years).sort(); prog = loadProg(id);
   if (a === 'rankings') return rankings(id);
   if (a === 'anos') return chooseYear();
