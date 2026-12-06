@@ -55,6 +55,11 @@
       </div>
     </div>
     </div>
+    <section class="home-top hidden" id="homeTop">
+      <div class="ht-head"><h2 id="htTitle">Mais votadas</h2><button class="ht-more" id="htMore">Ver ranking completo →</button></div>
+      <p class="ht-sub">As 15 músicas mais salvas, somando todos os anos.</p>
+      <ol class="ht-list" id="htList"></ol>
+    </section>
   </div>
 </section>
 
@@ -163,10 +168,9 @@
     <div class="copa-badge">Edição 2026</div>
     <div class="vc-sun" aria-hidden="true"></div>
     <h1 class="vc-title"><span class="vc-l1">Copa do Mundo</span><span class="vc-l2">das Músicas</span><span class="vc-l3">2026</span></h1>
-    <p class="tagline" id="copaStats"></p>
-    <div class="copa-opts">
+    <div class="copa-info">
+      <ul class="ci-list" id="copaStats"></ul>
       <div class="opt"><span class="opt-l">Os clipes começam em</span><div class="seg" id="optStart"><button data-v="0">0:00</button><button data-v="30">0:30</button><button data-v="60">1:00</button></div></div>
-      <div class="opt"><span class="opt-l">Ir para o próximo confronto sozinho</span><div class="seg" id="optAuto"><button data-v="1">Sim</button><button data-v="0">Não</button></div></div>
     </div>
     <p class="copa-chat" id="copaChat"></p>
     <div class="menu">
@@ -176,6 +180,11 @@
       <button class="btn small-btn live-btn" id="copaLive"><i class="kick" aria-label="Kick"></i><span>Modo live</span></button>
     </div>
     <p class="cat-info">Os confrontos são sorteados. Ninguém vê o chaveamento antes: cada duelo só aparece na hora. No Modo live, você abre a votação quando quiser, com 30 ou 60 segundos.</p>
+    <section class="copa-top" id="copaTop">
+      <div class="ct-head"><h2>Top 10 · Mais escolhidas</h2><button class="ct-more" id="copaTopMore">Ver ranking completo →</button></div>
+      <p class="ct-sub">Quantas vezes cada música venceu um confronto, somando todos os jogos do site.</p>
+      <ol class="cpr-list" id="copaTopList"></ol>
+    </section>
   </div>
 </section>
 
@@ -187,7 +196,6 @@
     <p class="cpr-sub" id="cprSub">Carregando…</p>
     <div class="cpr-tabs" id="cprTabs">
       <button data-t="esc" class="on">Mais escolhidas</button>
-      <button data-t="longe">Mais longe na Copa</button>
       <button data-t="chat">Votos do chat</button>
     </div>
     <p class="cpr-help" id="cprHelp"></p>

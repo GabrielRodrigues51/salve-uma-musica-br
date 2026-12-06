@@ -555,3 +555,45 @@ li.top1 .cp-pos{color:#ffc21a;font-size:28px} li.top2 .cp-pos{color:#d9dde3;font
 .cp-num span{font-size:12px;color:rgba(255,255,255,.75)}
 .cp-num small{grid-column:1/3;font-size:11px;color:rgba(255,255,255,.55);white-space:nowrap}
 @media(max-width:600px){.cpr-list li{grid-template-columns:34px 64px 1fr;gap:8px}.cpr-list img{width:64px;height:36px}.cp-num{grid-column:2/4;justify-content:start;text-align:left}.cp-num small{grid-column:auto}}
+/* fundo do Internacional */
+body.gringo .bg{background-image:url(/bg-intl.jpg)}
+@media (max-width:700px){body.gringo .bg{background-image:url(/bg-intl-mobile.jpg)}}
+/* Top 15 mais votadas (Brasil / Internacional) */
+.home-top{width:min(960px,94vw);margin:clamp(18px,3vh,34px) auto 30px;padding:18px clamp(12px,2vw,24px) 14px;border-radius:14px;background:rgba(13,11,10,.78);border:1px solid rgba(255,194,26,.35);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.ht-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ht-head h2{margin:0;font-size:clamp(24px,2vw,32px);color:var(--gold);text-transform:uppercase;letter-spacing:.02em}
+.ht-more{border:1px solid rgba(255,194,26,.6);color:var(--gold);border-radius:30px;padding:6px 14px;font-size:17px;text-transform:uppercase}
+.ht-more:hover{background:var(--gold);color:#1a1300}
+.ht-sub{margin:4px 0 12px;font-family:system-ui,sans-serif;letter-spacing:0;font-size:13px;color:var(--mut);text-align:left}
+.ht-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;column-gap:18px;row-gap:6px;grid-auto-flow:column;grid-template-rows:repeat(8,auto)}
+.ht-list li{display:grid;grid-template-columns:34px 44px 1fr auto auto;align-items:center;gap:10px;padding:6px 8px;border-radius:9px;background:rgba(255,255,255,.04);text-align:left}
+.ht-list li.top{background:rgba(255,194,26,.1)}
+.ht-pos{font-size:22px;color:#fff;text-align:center}
+li.top1 .ht-pos{color:#ffc21a} li.top2 .ht-pos{color:#d9dde3} li.top3 .ht-pos{color:#d08a4a}
+.ht-list img{width:44px;height:44px;border-radius:5px;object-fit:cover;background:#222}
+.ht-tx{display:flex;flex-direction:column;min-width:0;font-family:system-ui,sans-serif;letter-spacing:0}
+.ht-tx b{font-size:14px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ht-tx span{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ht-y{font-size:15px;color:#1a1300;background:var(--gold);border-radius:20px;padding:2px 9px}
+.ht-n{display:flex;flex-direction:column;align-items:flex-end;font-family:system-ui,sans-serif;letter-spacing:0;font-size:10.5px;color:var(--mut);min-width:44px}
+.ht-n b{font-size:15px;color:#fff}
+.ht-empty{grid-column:1/-1;display:block!important;text-align:center!important;color:var(--mut);font-family:system-ui,sans-serif;font-size:14px;padding:14px!important;background:none!important}
+@media (max-width:760px){.ht-list{grid-template-columns:1fr;grid-auto-flow:row;grid-template-rows:none}}
+/* Copa: informações em lista + opção dos clipes num painel só */
+.copa-info{display:flex;flex-direction:column;align-items:stretch;gap:10px;width:min(720px,94vw);margin:6px auto 14px;padding:14px;border-radius:14px;background:rgba(10,6,20,.55);border:1px solid rgba(255,255,255,.14)}
+.ci-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ci-list li{display:flex;flex-direction:column;align-items:center;padding:8px 4px;border-radius:10px;background:rgba(255,255,255,.05)}
+.ci-list b{font-family:Anton,Impact,sans-serif;font-size:30px;line-height:1.05;color:#fff}
+body.vice .ci-list li:nth-child(2) b{color:#53c26b} body.vice .ci-list li:nth-child(3) b{color:var(--cy)}
+.ci-list span{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,.72)}
+.copa-info .opt{margin:0}
+@media(max-width:560px){.ci-list{grid-template-columns:repeat(2,1fr)}}
+/* Copa: top 10 na tela inicial */
+.copa-top{width:min(860px,94vw);margin:26px auto 40px;text-align:left}
+.ct-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ct-head h2{margin:0;font-family:Anton,Impact,sans-serif;text-transform:uppercase;font-size:clamp(24px,2.4vw,34px);color:#fff}
+.ct-more{border:1px solid rgba(255,255,255,.4);border-radius:30px;padding:6px 14px;font-family:"Bebas Neue",sans-serif;font-size:17px;letter-spacing:.04em;color:#fff;background:rgba(0,0,0,.3)}
+.ct-more:hover{border-color:var(--cy);color:var(--cy)}
+.ct-sub{margin:4px 0 0;font-size:13px;color:rgba(255,255,255,.65)}
+.copa-top .cpr-list{margin-top:12px}
+#scrCopa{overflow-y:auto}

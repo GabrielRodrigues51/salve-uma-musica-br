@@ -37,6 +37,7 @@ function toast(msg) {
 function show(id) {
   $$('.screen').forEach(s => s.classList.toggle('hidden', s.id !== id));
   document.body.classList.toggle('on-home', id === 'scrHome');
+  document.body.classList.toggle('gringo', MODE === 'intl');   // fundo gringo no Internacional
   window.scrollTo(0, 0);
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -386,6 +387,26 @@ function home() {
   document.body.classList.toggle('live', !!LIVE);
   document.body.classList.toggle('portal', !MODE);
   show('scrHome');
+  homeTop();
+}
+// ---------- top 15 mais votadas da categoria (todos os anos juntos) ----------
+async function homeTop() {
+  const box = $('#homeTop'), my = seq, c = CAT;
+  if (!MODE || !c) { box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+  $('#htTitle').textContent = `Mais votadas · ${c.nome}${MODE === 'intl' ? ' internacional' : ''}`;
+  $('#htList').innerHTML = '<li class="ht-empty">Carregando…</li>';
+  let data = null;
+  try { const d = await (await fetch(`/api/stats?cat=${c.id}&years=${Object.keys(c.years).join(',')}`)).json(); data = d.disabled ? null : d.data; } catch {}
+  if (my !== seq || CAT !== c) return;
+  const L = [];
+  if (data) for (const y of Object.keys(data)) { const m = byIndex(y, data[y]); c.years[y] && c.years[y].forEach((s, i) => { const n = Math.max(0, m[i] || 0); if (n) L.push({ y, i, s, n }); }); }
+  L.sort((a, b) => b.n - a.n);
+  const T = L.slice(0, 15);
+  $('#htList').innerHTML = T.length ? T.map((o, k) => `<li class="${k < 3 ? 'top top' + (k + 1) : ''}"><span class="ht-pos">${k + 1}º</span><img data-s="${o.y}:${o.i}" alt="">
+    <div class="ht-tx"><b>${esc(o.s.t)}</b><span>${esc(o.s.a)}</span></div><span class="ht-y">${o.y}</span><span class="ht-n"><b>${o.n.toLocaleString('pt-BR')}</b>${o.n === 1 ? 'voto' : 'votos'}</span></li>`).join('')
+    : '<li class="ht-empty">Ainda sem votos nesta categoria. Jogue e salve a primeira!</li>';
+  lazy($('#htList'));
 }
 function notice(go) {
   if (ls.get('notice_' + CAT.id, false)) return go();   // o aviso aparece só na primeira vez em cada gênero
@@ -412,6 +433,7 @@ function chooseYear() {
   show('scrYears');
 }
 $('#mRank').onclick = () => rankings(CAT.id);
+$('#htMore').onclick = () => rankings(CAT.id);
 $$('[data-home]').forEach(b => b.onclick = home);
 
 // ---------- ano ----------

@@ -69,8 +69,10 @@
     leaveDuel();
     nav(location.pathname + '#/copa', push);
     const br = SONGS.filter(s => s.o === 'BR').length;
-    $('#copaStats').textContent = `${SONGS.length} músicas de 2026 · ${br} brasileiras e ${SONGS.length - br} internacionais · 7 fases até a final`;
-    seg('optStart', 'start'); seg('optAuto', 'auto');
+    $('#copaStats').innerHTML = [[SONGS.length, 'músicas de 2026'], [br, 'brasileiras'], [SONGS.length - br, 'internacionais'], [7, 'fases até a final']]
+      .map(([n, t]) => `<li><b>${n}</b><span>${t}</span></li>`).join('');
+    seg('optStart', 'start'); cfg.auto = 0;
+    copaTop();
     $('#copaChat').innerHTML = LIVE
       ? `<i class="dot on"></i><i class="kick" aria-label="Kick"></i>Modo live: <b>${esc(LIVE.name)}</b>. O chat vota digitando <b>1</b> ou <b>2</b>.`
       : '<i class="kick" aria-label="Kick"></i>Sem chat conectado: você escolhe cada confronto. Ative o <b>Modo live</b> para o chat da Kick votar.';
@@ -265,7 +267,6 @@
   let RK = null, rkTab = 'esc', rkOrig = '', rkFrom = 'scrCopa';
   const HELP = {
     esc: 'Quantas vezes cada música foi escolhida num confronto, somando todos os jogos. Cada vitória é uma fase a mais na Copa.',
-    longe: 'Até onde cada música chega: títulos primeiro, depois finais, semifinais e quartas de final.',
     chat: 'Votos que cada música recebeu dos chats das lives, somando todos os confrontos.',
   };
   async function rank(push) {
@@ -276,6 +277,27 @@
     try { RK = await (await fetch('/api/copa?ranking=1')).json(); } catch { RK = null; }
     drawRank();
   }
+  function rowHtml(r, pos, tab) {
+    const s = SONGS[r[0]], ap = r[2] ? Math.round(100 * r[1] / r[2]) : 0;
+    const big = tab === 'esc' ? [r[1], r[1] === 1 ? 'vitória' : 'vitórias'] : [r[7].toLocaleString('pt-BR'), r[7] === 1 ? 'voto' : 'votos'];
+    const det = tab === 'esc' ? `${r[2]} ${r[2] === 1 ? 'confronto' : 'confrontos'} · ${ap}% de aproveitamento`
+      : `${r[1]} ${r[1] === 1 ? 'vitória' : 'vitórias'} em ${r[2]} ${r[2] === 1 ? 'confronto' : 'confrontos'}`;
+    return `<li class="${pos <= 3 ? 'top top' + pos : ''}"><span class="cp-pos">${pos}º</span><img src="${thumb(s.yt)}" alt="" loading="lazy">
+      <div class="cp-tx"><b>${esc(s.t)}</b><span>${esc(s.a)}</span><em class="cp-o ${s.o === 'BR' ? 'br' : 'int'}">${s.o === 'BR' ? 'Brasil' : 'Internacional'} · ${esc(s.g || '')}</em></div>
+      <div class="cp-num"><b>${big[0]}</b><span>${big[1]}</span><small>${det}</small></div></li>`;
+  }
+  const escKey = r => [r[1], r[2] ? r[1] / r[2] : 0];
+  function cmpBy(key) { return (x, y) => { const a = key(x), b = key(y); for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return b[i] - a[i]; return 0; }; }
+  async function copaTop() {
+    const el = $('#copaTopList'); el.innerHTML = '<li class="ht-empty">Carregando…</li>';
+    let d = null; try { d = await (await fetch('/api/copa?ranking=1')).json(); } catch {}
+    if (!d || !d.rows) { el.innerHTML = '<li class="ht-empty">O ranking não carregou agora.</li>'; return; }
+    RK = d;
+    const cmp = cmpBy(escKey), L = d.rows.filter(r => SONGS[r[0]] && r[1] > 0).sort(cmp).slice(0, 10);
+    let pos = 0;
+    el.innerHTML = L.length ? L.map((r, i) => { if (i === 0 || cmp(L[i - 1], r) !== 0) pos = i + 1; return rowHtml(r, pos, 'esc'); }).join('')
+      : '<li class="ht-empty">Ainda não há confrontos decididos. Jogue a primeira Copa!</li>';
+  }
   function drawRank() {
     $$('#cprTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === rkTab));
     $$('#cprFilt button').forEach(b => b.classList.toggle('on', b.dataset.o === rkOrig));
@@ -284,25 +306,16 @@
     const tot = RK.rows.reduce((s, r) => s + r[1], 0);
     $('#cprSub').textContent = `Somando todos os jogos do site: ${tot.toLocaleString('pt-BR')} ${tot === 1 ? 'confronto decidido' : 'confrontos decididos'} · ${RK.games.toLocaleString('pt-BR')} ${RK.games === 1 ? 'Copa jogada' : 'Copas jogadas'} até a final`;
     // r = [índice, vitórias, confrontos, quartas, semis, finais, títulos, votos]
-    const key = { esc: r => [r[1], r[2] ? r[1] / r[2] : 0], longe: r => [r[6], r[5], r[4], r[3], r[1]], chat: r => [r[7]] }[rkTab];
-    const cmp = (x, y) => { const a = key(x), b = key(y); for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return b[i] - a[i]; return 0; };
+    if (!HELP[rkTab]) rkTab = 'esc';
+    const cmp = cmpBy(rkTab === 'esc' ? escKey : r => [r[7], r[1]]);
     const L = RK.rows.filter(r => SONGS[r[0]] && (!rkOrig || (rkOrig === 'BR' ? SONGS[r[0]].o === 'BR' : SONGS[r[0]].o !== 'BR'))).sort(cmp);
     let pos = 0;
-    $('#cprList').innerHTML = L.map((r, i) => {
-      if (i === 0 || cmp(L[i - 1], r) !== 0) pos = i + 1;
-      const s = SONGS[r[0]], ap = r[2] ? Math.round(100 * r[1] / r[2]) : 0;
-      const big = rkTab === 'esc' ? [r[1], r[1] === 1 ? 'vitória' : 'vitórias'] : rkTab === 'longe' ? [r[6], r[6] === 1 ? 'título' : 'títulos'] : [r[7].toLocaleString('pt-BR'), r[7] === 1 ? 'voto' : 'votos'];
-      const det = rkTab === 'esc' ? `${r[2]} ${r[2] === 1 ? 'confronto' : 'confrontos'} · ${ap}% de aproveitamento`
-        : rkTab === 'longe' ? `${r[5]} ${r[5] === 1 ? 'final' : 'finais'} · ${r[4]} ${r[4] === 1 ? 'semifinal' : 'semifinais'} · ${r[3]}x nas quartas`
-        : `${r[1]} ${r[1] === 1 ? 'vitória' : 'vitórias'} em ${r[2]} ${r[2] === 1 ? 'confronto' : 'confrontos'}`;
-      return `<li class="${pos <= 3 ? 'top top' + pos : ''}"><span class="cp-pos">${pos}º</span><img src="${thumb(s.yt)}" alt="" loading="lazy">
-        <div class="cp-tx"><b>${esc(s.t)}</b><span>${esc(s.a)}</span><em class="cp-o ${s.o === 'BR' ? 'br' : 'int'}">${s.o === 'BR' ? 'Brasil' : 'Internacional'} · ${esc(s.g || '')}</em></div>
-        <div class="cp-num"><b>${big[0]}</b><span>${big[1]}</span><small>${det}</small></div></li>`;
-    }).join('');
+    $('#cprList').innerHTML = L.map((r, i) => { if (i === 0 || cmp(L[i - 1], r) !== 0) pos = i + 1; return rowHtml(r, pos, rkTab); }).join('');
   }
   $$('#cprTabs button').forEach(b => b.onclick = () => { rkTab = b.dataset.t; drawRank(); });
   $$('#cprFilt button').forEach(b => b.onclick = () => { rkOrig = b.dataset.o; drawRank(); });
   $('#copaRankBtn').onclick = () => { rkFrom = 'scrCopa'; rank(true); };
+  $('#copaTopMore').onclick = () => { rkFrom = 'scrCopa'; rkTab = 'esc'; rank(true); };
   $('#copaRankEnd').onclick = () => { rkFrom = 'scrCopaEnd'; rank(true); };
   $('#rankBack').onclick = () => rkFrom === 'scrCopaEnd' && st && st.champ != null ? end(false) : lobby(true);
 
