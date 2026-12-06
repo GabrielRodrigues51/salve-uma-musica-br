@@ -6,7 +6,7 @@ export default async function handler(req, res) {
   if (!enabled) return res.json({ disabled: true });
   const cat = String(req.query.cat || '');
   if (!CATS.includes(cat)) return res.status(400).json({ error: 'bad_request' });
-  const years = String(req.query.years || req.query.year || '').split(',').map(y => parseInt(y, 10)).filter(y => y >= 1950 && y <= 2030).slice(0, 60);
+  const years = String(req.query.years || req.query.year || '').split(',').map(y => parseInt(y, 10)).filter(y => y >= 1950 && y <= 2030).slice(0, 80);
   if (!years.length) return res.status(400).json({ error: 'bad_request' });
   try {
     const out = await pipeline(years.flatMap(y => [['HGETALL', `s:${cat}:${y}`], ['HGETALL', `c:${cat}:${y}`]]));
