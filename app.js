@@ -374,6 +374,8 @@ function home() {
   }
   $('#homeTitle').innerHTML = br ? 'Salve<br>Uma Música' : intl ? 'Salve Uma<br>Música Gringa' : 'Escolha<br>Sua Música';
   $('#homeTitle').classList.toggle('small', intl);
+  $('#homeTitle').classList.toggle('hidden', br || intl);   // título grande só na abertura do site
+  $('#homeTag').classList.toggle('hidden', br || intl);
   $('#homeTag').textContent = br ? 'Dez músicas por ano. Você só pode salvar uma.' : intl ? 'Os hits internacionais, gênero por gênero.' : 'Jogos de música para jogar sozinho ou com o chat da sua live.';
   $('#intlInfo').classList.add('hidden');
   $('#menu').classList.toggle('hidden', !br && !intl);

@@ -597,3 +597,11 @@ body.vice .ci-list li:nth-child(2) b{color:#53c26b} body.vice .ci-list li:nth-ch
 .ct-sub{margin:4px 0 0;font-size:13px;color:rgba(255,255,255,.65)}
 .copa-top .cpr-list{margin-top:12px}
 #scrCopa{overflow-y:auto}
+/* fundo da Copa do Mundo das Músicas (visual normal) */
+body.copa-on:not(.vice) .bg{background-image:url(/bg-copa.jpg)}
+body.copa-on:not(.vice) .bg{opacity:.6}
+@media (max-width:700px){body.copa-on:not(.vice) .bg{background-image:url(/bg-copa-mobile.jpg)}}
+/* Brasil / Internacional sem o título grande: menu, botões e ranking sobem juntos */
+body:not(.portal) #scrHome .home-center{margin-top:clamp(6px,1.5vh,18px);padding-top:0}
+body:not(.portal) #scrHome .menu{margin-top:0}
+body:not(.portal) #scrHome .home-top{margin-top:clamp(12px,2vh,22px)}
