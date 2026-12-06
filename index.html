@@ -44,13 +44,16 @@
         <div id="liveOff">
           <p>Para streamers: conecte o chat do seu canal da Kick. Cada música ganha um número, e o chat vota digitando de 1 a 10. Vale o último número de cada pessoa, até você salvar.</p>
           <p>O streamer vota salvando a música, e cada pessoa do chat vale um voto. As porcentagens aparecem ao vivo durante o ano, e os votos do chat ficam guardados no ranking geral do site.</p>
-          <form id="liveForm" autocomplete="off"><input id="liveInput" placeholder="nome do canal na Kick" maxlength="60" spellcheck="false"><button class="btn gold" type="submit">Conectar ao chat</button></form>
-          <p class="live-msg" id="liveMsg"></p>
+          <p>Dá para conectar <b>vários chats ao mesmo tempo</b> (até 8): cada live vota junto, e o site soma tudo.</p>
+          <div id="liveOffForm"><form id="liveForm" autocomplete="off"><input id="liveInput" placeholder="nome do canal na Kick" maxlength="60" spellcheck="false"><button class="btn gold" type="submit">Conectar ao chat</button></form>
+          <p class="live-msg" id="liveMsg"></p></div>
         </div>
         <div id="liveOn" class="hidden">
-          <p>Conectado ao chat de <b id="liveName"></b>.</p>
-          <p>Em cada ano a votação abre sozinha. Você vota salvando a música, e o chat vota pelo número. Os votos do chat também entram no ranking geral do site.</p>
-          <button class="btn" id="liveOffBtn">Desconectar</button>
+          <p>Chats conectados (os votos de todos são somados):</p>
+          <ul class="live-list" id="liveList"></ul>
+          <div id="liveAddWrap"></div>
+          <p>Em cada ano a votação abre sozinha. Você vota salvando a música, e os chats votam pelo número. Na Copa, você abre a votação em cada confronto. Os votos dos chats também entram no ranking geral do site.</p>
+          <button class="btn" id="liveOffBtn">Desconectar todos</button>
         </div>
       </div>
     </div>
@@ -206,7 +209,7 @@
 
 <section id="scrDuel" class="screen hidden copa">
   <header class="duel-top">
-    <button class="duel-exit" id="duelExit">← Sair</button>
+    <div class="duel-left"><button class="duel-exit" id="duelExit">← Sair</button><div class="duel-total hidden" id="duelTotal"></div></div>
     <div class="duel-head"><span class="duel-cup">Copa do Mundo das Músicas 2026</span><span class="round-pill" id="roundPill"></span></div>
     <div class="duel-prog"><i id="duelProg"></i></div>
   </header>
@@ -225,6 +228,7 @@
       <div class="vs-btns" id="voteBtns"><span class="vb-l">Abrir votação do chat</span><div class="vb-row"><button class="btn" data-t="30">30 s</button><button class="btn" data-t="60">60 s</button></div></div>
       <button class="btn hidden" id="voteClose">Encerrar votação</button>
       <p class="vote-total hidden" id="voteTotal"></p>
+      <button class="btn gold hidden" id="nextDuel">Próximo confronto →</button>
       <ul class="feed" id="feed"></ul>
     </aside>
     <article class="side b" id="sideB">
@@ -235,7 +239,11 @@
       <div class="ribbon">Classificada</div>
     </article>
   </div>
-  <div class="duel-foot"><button class="btn gold hidden" id="nextDuel">Próximo confronto →</button></div>
+  <section class="chat-board hidden" id="chatBoard">
+    <div class="cb-top"><span class="cb-title"><i class="kick" aria-label="Kick"></i><span id="cbTitle">Chats conectados</span></span><span class="cb-state" id="cbState"></span></div>
+    <div class="cb-row cb-head"><span class="cb-name">Chat</span><span class="cb-n a">Votos na 1</span><span class="cb-bar cb-names"><span id="cbHead1"></span><span id="cbHead2"></span></span><span class="cb-n b">Votos na 2</span><span class="cb-pick">Escolha</span></div>
+    <div id="cbRows"></div>
+  </section>
   <div class="phase hidden" id="phase"><div class="ph-in"><span class="ph-k" id="phK"></span><span class="ph-t" id="phT"></span><span class="ph-s" id="phS"></span></div></div>
 </section>
 

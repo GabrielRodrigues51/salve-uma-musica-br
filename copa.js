@@ -16,15 +16,14 @@
   const flag = s => s.o === 'BR' ? '🇧🇷 Brasil' : '🌎 Internacional';
 
   const _show = show, COPA_SCR = ['scrCopa', 'scrDuel', 'scrCopaRound', 'scrCopaEnd', 'scrCopaRank'];
-  let vice = ls.get('copa_vice', true);               // visual Vice City (GTA VI) liga por padrão; dá para trocar pelo botão no canto
+  const vice = false;                                  // visual Vice City desativado (fica só o visual normal)
   show = id => {
     _show(id); const inCopa = COPA_SCR.includes(id);
     document.body.classList.toggle('vice', inCopa && vice);
     document.body.classList.toggle('copa-on', inCopa);
-    $('#themeSw').classList.toggle('hidden', !inCopa); themeSw();
+    $('#themeSw').classList.add('hidden');
   };
-  function themeSw() { $$('#themeSw .ts-o').forEach(o => o.classList.toggle('on', (o.dataset.v === '1') === vice)); }
-  $('#themeSw').onclick = () => { vice = !vice; ls.set('copa_vice', vice); document.body.classList.toggle('vice', vice); themeSw(); };
+  window.copaActive = () => COPA_SCR.some(id => !$('#' + id).classList.contains('hidden'));
 
   // ---------- senha ----------
   async function load(pw) {
@@ -74,9 +73,9 @@
     seg('optStart', 'start'); cfg.auto = 0;
     copaTop();
     $('#copaChat').innerHTML = LIVE
-      ? `<i class="dot on"></i><i class="kick" aria-label="Kick"></i>Modo live: <b>${esc(LIVE.name)}</b>. O chat vota digitando <b>1</b> ou <b>2</b>.`
+      ? `<i class="dot on"></i><i class="kick" aria-label="Kick"></i>Modo live: <b>${LIVES.map(x => esc(x.name)).join(', ')}</b>. ${LIVES.length > 1 ? 'Os chats votam' : 'O chat vota'} digitando <b>1</b> ou <b>2</b>${LIVES.length > 1 ? ', e o site soma todos' : ''}.`
       : '<i class="kick" aria-label="Kick"></i>Sem chat conectado: você escolhe cada confronto. Ative o <b>Modo live</b> para o chat da Kick votar.';
-    $('#copaLive').querySelector('span').textContent = LIVE ? `Modo live: ${LIVE.name} (trocar)` : 'Ativar o Modo live';
+    $('#copaLive').querySelector('span').textContent = LIVE ? `Modo live: ${LIVES.length > 1 ? LIVES.length + ' chats' : LIVE.name} (adicionar ou trocar)` : 'Ativar o Modo live';
     const valid = st && st.cur && st.cur.every(i => SONGS[i]);
     const cont = valid && !st.champ;
     $('#copaCont').classList.toggle('hidden', !cont);
@@ -169,7 +168,8 @@
     $('#voteBtns').classList.toggle('hidden', !LIVE); $('#voteClose').classList.add('hidden');
     $('#feed').classList.toggle('hidden', !LIVE);
     $('#ring').classList.toggle('hidden', !LIVE);
-    if (LIVE && !lv.es.length && !lv.sim) liveStart();   // conexão com o chat fica aberta durante a Copa
+    if (LIVE && !liveOn()) liveStart();                // conexão com os chats fica aberta durante a Copa
+    chats();
     if (intro) phase(n);
     await yt();
     if (D.a !== a) return;                               // trocou de confronto enquanto carregava
@@ -192,11 +192,44 @@
     if (!D.open) return;
     D.open = false; clearInterval(D.tick); ring();
     $('#voteClose').classList.add('hidden'); $('#voteBtns').classList.remove('hidden'); $('#voteBtns .vb-l').textContent = 'Reabrir votação';
-    const [va, vb] = counts();
+    const [va, vb] = counts(); chats();
     if (va === vb) { hint(va ? '<b>Empate!</b> Escolha você qual passa, ou reabra a votação.' : 'Ninguém votou. Escolha você qual passa, ou reabra a votação.'); return; }
     decide(va > vb ? 'a' : 'b');
   }
-  function counts() { let a = 0, b = 0; for (const v of D.votes.values()) v === 1 ? a++ : b++; return [a, b]; }
+  function counts(realOnly) {
+    const test = new Set(LIVES.filter(x => x.room === 'teste').map(x => x.slug));
+    let a = 0, b = 0; for (const [k, v] of D.votes) { if (realOnly && test.has(k.split('|')[0])) continue; v === 1 ? a++ : b++; } return [a, b];
+  }
+  function byChat() {                                  // {canal: [votos na 1, votos na 2]}
+    const o = {}; for (const x of LIVES) o[x.slug] = [0, 0];
+    for (const [k, v] of D.votes) { const ch = k.split('|')[0]; (o[ch] = o[ch] || [0, 0])[v - 1]++; }
+    return o;
+  }
+  // ---------- painel dos chats (parte de baixo da tela do confronto) ----------
+  let chatRaf = 0;
+  function chats() {
+    const box = $('#chatBoard'), tt = $('#duelTotal');
+    box.classList.toggle('hidden', !LIVE); tt.classList.toggle('hidden', !LIVE);
+    if (!LIVE) return;
+    const C = byChat(), [ta, tb] = counts(), tot = ta + tb;
+    const state = D.decided ? 'Resultado final' : D.open ? 'Votação aberta' : (tot ? (ta === tb ? 'Encerrada · empate' : 'Votação encerrada') : 'Aguardando a votação');
+    $('#cbState').textContent = state; $('#cbState').className = 'cb-state ' + (D.open ? 'open' : D.decided ? 'done' : '');
+    $('#cbTitle').textContent = LIVES.length > 1 ? `${LIVES.length} chats conectados` : 'Chat conectado';
+    const pc = (n, t) => t ? fmtPct(100 * n / t) : '0%';
+    const row = (name, dot, a, b, cls) => {
+      const t = a + b, pick = !t ? '<span class="cb-pick none">sem votos</span>' : a === b ? '<span class="cb-pick tie">empate</span>' : `<span class="cb-pick p${a > b ? 1 : 2}">escolheu a ${a > b ? 1 : 2}</span>`;
+      return `<div class="cb-row ${cls || ''}"><span class="cb-name">${dot}${name}</span>
+        <span class="cb-n a"><b>${a}</b> <small>${pc(a, t)}</small></span>
+        <span class="cb-bar"><i class="a" style="width:${t ? (100 * a / t).toFixed(1) : 50}%"></i><i class="b" style="width:${t ? (100 * b / t).toFixed(1) : 50}%"></i></span>
+        <span class="cb-n b"><b>${b}</b> <small>${pc(b, t)}</small></span>${pick}</div>`;
+    };
+    $('#cbRows').innerHTML = LIVES.map(x => { const [a, b] = C[x.slug] || [0, 0], s = lv.st[x.slug];
+      return row(esc(x.name), `<i class="dot ${s === 'err' ? 'err' : s === 'on' ? 'on' : ''}"></i>`, a, b); }).join('')
+      + (LIVES.length > 1 ? row('Total geral', '', ta, tb, 'total') : '');
+    $('#cbHead1').textContent = '1 · ' + (SONGS && D.a >= 0 ? SONGS[D.a].t : ''); $('#cbHead2').textContent = (SONGS && D.b >= 0 ? SONGS[D.b].t : '') + ' · 2';
+    tt.innerHTML = `<span class="dt-k">Votos neste confronto</span><b>${tot.toLocaleString('pt-BR')}</b><span class="dt-s">${LIVES.length > 1 ? LIVES.length + ' chats somados' : esc(LIVE.name)}</span>`;
+  }
+  window.copaChats = () => { if (!$('#scrDuel').classList.contains('hidden')) chats(); };
   function ring() {
     const fg = $('#ringFg'), C = 2 * Math.PI * 52;
     fg.style.strokeDasharray = C;
@@ -217,24 +250,27 @@
       el.classList.toggle('lead', n > 0 && n > tot - n);
     });
     $$('.vmeter').forEach(m => m.classList.toggle('hidden', !LIVE));
+    chats();
     const vt = $('#voteTotal');
     vt.classList.toggle('hidden', !LIVE || (!D.open && !tot));
     vt.innerHTML = `<b>${tot}</b> ${tot === 1 ? 'voto' : 'votos'} no total`;
   }
   let feedRaf = 0, simBias = .5;
-  window.copaSim = () => {                             // canal "teste": chat de mentira vota 1 ou 2
+  window.copaSim = bias => {                           // canal "teste": chat de mentira vota 1 ou 2
     if ($('#scrDuel').classList.contains('hidden')) return undefined;
-    return Math.random() < simBias ? 1 : 2;
+    return Math.random() < (bias == null ? simBias : (simBias + bias) / 2) ? 1 : 2;
   };
-  window.copaVote = (id, u, n) => {                    // chamado pelo modo live (app.js) a cada mensagem com número
+  window.copaVote = (id, u, n, ch) => {                // chamado pelo modo live (app.js) a cada mensagem com número
     if (!$('#scrDuel') || $('#scrDuel').classList.contains('hidden')) return false;
     if (!D.open || (n !== 1 && n !== 2)) return true;
     if (id) { if (D.seen.has(id)) return true; D.seen.add(id); }
-    D.votes.delete(u); D.votes.set(u, n);              // vale o último voto de cada pessoa
-    D.feed.unshift([u, n]); if (D.feed.length > 9) D.feed.length = 9;
+    const k = (ch || '') + '|' + u;
+    D.votes.delete(k); D.votes.set(k, n);              // vale o último voto de cada pessoa (em cada chat)
+    const nm = (LIVES.find(x => x.slug === ch) || {}).name || '';
+    D.feed.unshift([u, n, nm]); if (D.feed.length > 4) D.feed.length = 4;
     if (!feedRaf) feedRaf = requestAnimationFrame(() => {
       feedRaf = 0; meters();
-      $('#feed').innerHTML = D.feed.map(([u, n]) => `<li class="v${n}"><span>${esc(u)}</span><b>${n}</b></li>`).join('');
+      $('#feed').innerHTML = D.feed.map(([u, n, nm]) => `<li class="v${n}"><span>${esc(u)}${LIVES.length > 1 && nm ? `<em>${esc(nm)}</em>` : ''}</span><b>${n}</b></li>`).join('');
     });
     return true;
   };
@@ -247,11 +283,13 @@
     hear(side);
     st.hist.push({ n: st.cur.length, a: D.a, b: D.b, w, va, vb, chat: !!LIVE && va + vb > 0 });
     st.next.push(w); st.i += 2;
-    report(st.cur.length, w, l, side === 'a' ? va : vb, side === 'a' ? vb : va);
+    const [ra, rb] = counts(true);                     // para o ranking geral, só os chats de verdade
+    report(st.cur.length, w, l, side === 'a' ? ra : rb, side === 'a' ? rb : ra);
     const last = st.i >= st.cur.length;
     if (last && st.next.length === 1) st.champ = w;
     save();
     hint(`<b>${esc(SONGS[w].t)}</b> segue na Copa${LIVE && va + vb ? ` com ${fmtPct(100 * Math.max(va, vb) / (va + vb))} dos votos` : ''}`);
+    chats();
     $('#voteBtns').classList.add('hidden'); $('#voteClose').classList.add('hidden');
     const nb = $('#nextDuel'); nb.classList.remove('hidden');
     nb.textContent = st.champ != null ? 'Ver a campeã →' : last ? `Fim da ${ROUND[st.cur.length]} →` : 'Próximo confronto →';
@@ -262,7 +300,7 @@
   function report(n, w, l, va, vb) {
     if (!st.gid) { st.gid = gid(); save(); }
     fetch('/api/copa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
-      body: JSON.stringify({ gid: st.gid, n, w, l, va: LIVE ? va : 0, vb: LIVE ? vb : 0 }) }).catch(() => {});
+      body: JSON.stringify({ gid: st.gid, n, w, l, va: LIVE ? Math.min(va, 5000) : 0, vb: LIVE ? Math.min(vb, 5000) : 0 }) }).catch(() => {});
   }
   let RK = null, rkTab = 'esc', rkOrig = '', rkFrom = 'scrCopa';
   const HELP = {

@@ -139,24 +139,38 @@ function playClip(card, song, secs, from = 0, retry = true) {
 }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
-// ---------- modo live (chat da Kick vota de 1 a 10) ----------
-let LIVE = ls.get('live', null);                 // {slug, name, room}
-const lv = { open: false, votes: new Map(), es: [], rot: null, sim: null, seen: new Set(), state: '' };
-function liveCounts() {                          // {índice: votos}
-  const c = {}; for (const n of lv.votes.values()) c[n - 1] = (c[n - 1] || 0) + 1; return c;
+// ---------- modo live (chat da Kick vota de 1 a 10) — vários canais ao mesmo tempo ----------
+const MAX_LIVES = 8;
+let LIVES = ls.get('lives', null) || (ls.get('live', null) ? [ls.get('live', null)] : []);   // [{slug, name, room}]
+let LIVE = null;                                 // resumo dos canais conectados (null = modo live desligado)
+function syncLive() {
+  LIVES = LIVES.filter(c => c && c.slug).slice(0, MAX_LIVES);
+  LIVE = LIVES.length ? { slug: LIVES[0].slug, name: LIVES.map(c => c.name).join(' + '), room: LIVES.every(c => c.room === 'teste') ? 'teste' : LIVES[0].room, n: LIVES.length } : null;
+  ls.set('lives', LIVES); ls.set('live', LIVE);
+}
+syncLive();
+const lv = { open: false, votes: new Map(), es: [], rot: null, sim: [], seen: new Set(), state: '', st: {} };
+function liveCounts(realOnly) {                  // {índice: votos} somando todos os chats (realOnly: sem os canais de teste)
+  const test = new Set(LIVES.filter(c => c.room === 'teste').map(c => c.slug));
+  const c = {}; for (const [k, n] of lv.votes) { if (realOnly && test.has(k.split('|')[0])) continue; c[n - 1] = (c[n - 1] || 0) + 1; } return c;
+}
+function liveByChat() {                          // {canal: {índice: votos}}
+  const o = {}; for (const [k, n] of lv.votes) { const ch = k.split('|')[0]; (o[ch] = o[ch] || {})[n - 1] = ((o[ch] || {})[n - 1] || 0) + 1; } return o;
 }
 function liveBadge() {
   const b = $('#liveBadge'); if (!b) return;
   b.classList.toggle('hidden', !LIVE || !lv.open);
   if (!LIVE) return;
-  const n = lv.votes.size;
-  b.innerHTML = `<i class="dot ${lv.state}"></i>${esc(LIVE.name)} · ${lv.state === 'err' ? 'chat desconectado' : n === 1 ? '1 voto' : n + ' votos'}`;
+  const n = lv.votes.size, err = LIVES.filter(c => lv.st[c.slug] === 'err').length;
+  b.innerHTML = `<i class="dot ${err ? 'err' : lv.state}"></i>${esc(LIVES.length > 1 ? LIVES.length + ' chats' : LIVE.name)} · ${err ? err + (err === 1 ? ' chat desconectado · ' : ' chats desconectados · ') : ''}${n === 1 ? '1 voto' : n + ' votos'}`;
 }
-function liveVote(id, u, n) {
-  if (window.copaVote && window.copaVote(id, u, n)) return;   // na Copa, o chat vota 1 ou 2 no confronto
+function liveVote(id, u, n, ch) {
+  ch = ch || (LIVES[0] && LIVES[0].slug) || '';
+  if (id) { if (lv.seen.has(id)) return; lv.seen.add(id); if (lv.seen.size > 5000) lv.seen.clear(); }
+  if (window.copaVote && window.copaVote(null, u, n, ch)) return;   // na Copa, o chat vota 1 ou 2 no confronto
   if (!lv.open || !(n >= 1 && n <= 10)) return;
-  if (id) { if (lv.seen.has(id)) return; lv.seen.add(id); if (lv.seen.size > 3000) lv.seen.clear(); }
-  lv.votes.delete(u); lv.votes.set(u, n);        // vale o último número de cada pessoa
+  const k = ch + '|' + u;
+  lv.votes.delete(k); lv.votes.set(k, n);        // vale o último número de cada pessoa (em cada chat)
   liveBadge(); liveMeters();
 }
 let meterRaf = 0;
@@ -175,43 +189,44 @@ function liveMeters() {                          // porcentagem do chat ao vivo 
     });
   });
 }
-function liveES() {
-  const es = new EventSource(`/api/kick?room=${LIVE.room}`);
-  es.addEventListener('ok', () => { lv.state = 'on'; liveBadge(); });
-  es.addEventListener('v', e => { try { const d = JSON.parse(e.data); liveVote(d.id, d.u, d.n); } catch {} });
-  es.addEventListener('fail', () => { lv.state = 'err'; liveBadge(); });
+function liveES(ch) {
+  const es = new EventSource(`/api/kick?room=${ch.room}`);
+  es.addEventListener('ok', () => { lv.st[ch.slug] = 'on'; lv.state = 'on'; liveBadge(); window.copaChats && window.copaChats(); });
+  es.addEventListener('v', e => { try { const d = JSON.parse(e.data); liveVote(d.id, d.u, d.n, ch.slug); } catch {} });
+  es.addEventListener('fail', () => { lv.st[ch.slug] = 'err'; liveBadge(); window.copaChats && window.copaChats(); });
   es.addEventListener('end', () => es.close());
   return es;
 }
-function liveSim() {                             // canal "teste": um chat de mentira
+function liveSim(ch) {                           // canal "teste": um chat de mentira
   const fav = [1 + Math.floor(Math.random() * 10), 1 + Math.floor(Math.random() * 10)];
   const names = Array.from({ length: 45 }, (_, i) => 'viewer' + (i + 1));
-  lv.state = 'on';
-  lv.sim = setInterval(() => {
+  lv.st[ch.slug] = 'on'; lv.state = 'on';
+  const bias = Math.random();
+  lv.sim.push(setInterval(() => {
     const u = names[Math.floor(Math.random() * names.length)];
-    const r = Math.random(), n = (window.copaSim && window.copaSim()) || (r < .35 ? fav[0] : r < .55 ? fav[1] : 1 + Math.floor(Math.random() * 10));
-    liveVote(null, u, n);
-  }, 350);
+    const r = Math.random(), n = (window.copaSim && window.copaSim(bias)) || (r < .35 ? fav[0] : r < .55 ? fav[1] : 1 + Math.floor(Math.random() * 10));
+    liveVote(null, u, n, ch.slug);
+  }, 300 + Math.random() * 300));
 }
-function liveStart() {                           // abre a votação do ano
+function liveStart() {                           // abre a votação (conecta todos os chats)
   liveStop(); if (!LIVE) return;
-  lv.open = true; lv.votes = new Map(); lv.state = '';
-  if (LIVE.room === 'teste') liveSim();
-  else {
-    lv.es = [liveES()];
-    lv.rot = setInterval(() => {                 // cada conexão dura ~55 s: abre a próxima antes da anterior fechar
-      const old = lv.es.shift(); lv.es.push(liveES());
-      setTimeout(() => old && old.close(), 8000);
-    }, 48000);
+  lv.open = true; lv.votes = new Map(); lv.state = ''; lv.st = {};
+  for (const ch of LIVES) {
+    if (ch.room === 'teste') liveSim(ch);
+    else lv.es.push({ ch, es: liveES(ch) });
   }
+  if (lv.es.length) lv.rot = setInterval(() => { // cada conexão dura ~55 s: abre a próxima antes da anterior fechar
+    lv.es = lv.es.map(({ ch, es }) => { setTimeout(() => es.close(), 8000); return { ch, es: liveES(ch) }; });
+  }, 48000);
   liveBadge();
 }
 function liveStop() {                            // fecha a votação (o streamer salvou ou saiu)
-  lv.open = false; clearInterval(lv.rot); clearInterval(lv.sim); lv.rot = lv.sim = null;
-  lv.es.forEach(e => e.close()); lv.es = []; liveBadge();
+  lv.open = false; clearInterval(lv.rot); lv.rot = null; lv.sim.forEach(clearInterval); lv.sim = [];
+  lv.es.forEach(e => e.es.close()); lv.es = []; liveBadge();
 }
+function liveOn() { return lv.es.length > 0 || lv.sim.length > 0; }
 async function liveLookup(slug) {
-  if (slug === 'teste') return { slug: 'teste', name: 'canal teste', room: 'teste' };
+  if (/^teste\d?$/.test(slug)) return { slug, name: slug === 'teste' ? 'canal teste' : 'canal teste ' + slug.slice(5), room: 'teste' };
   try {                                          // direto na Kick (pelo navegador)...
     const r = await fetch(`https://kick.com/api/v2/channels/${slug}`, { headers: { Accept: 'application/json' } });
     if (r.status === 404) return null;
@@ -238,8 +253,14 @@ function livePanel() {
   $('#liveOff').classList.toggle('hidden', on);
   $('#liveOn').classList.toggle('hidden', !on);
   $('#liveToggle').classList.toggle('on', on);
-  $('#liveToggle').innerHTML = `<i class="dot ${on ? 'on' : ''}"></i><i class="kick" aria-label="Kick"></i>Modo live${on ? ': ' + esc(LIVE.name) : ''}`;
-  if (on) $('#liveName').textContent = LIVE.name;
+  $('#liveToggle').innerHTML = `<i class="dot ${on ? 'on' : ''}"></i><i class="kick" aria-label="Kick"></i>Modo live${on ? ': ' + esc(LIVES.length > 1 ? LIVES.length + ' chats' : LIVE.name) : ''}`;
+  $('#liveList').innerHTML = LIVES.map(c => `<li><i class="kick" aria-label="Kick"></i><b>${esc(c.name)}</b><button class="live-rm" data-s="${esc(c.slug)}" aria-label="Tirar ${esc(c.name)}">✕</button></li>`).join('');
+  $$('#liveList .live-rm').forEach(b => b.onclick = () => { LIVES = LIVES.filter(c => c.slug !== b.dataset.s); const wasOn = liveOn(); syncLive(); livePanel(); if (wasOn) { liveStop(); if (LIVE) liveStart(); } window.copaChats && window.copaChats(); if (!LIVE) home(); });
+  // o formulário fica no bloco que estiver aparecendo
+  (on ? $('#liveAddWrap') : $('#liveOffForm')).appendChild($('#liveForm'));
+  (on ? $('#liveAddWrap') : $('#liveOffForm')).appendChild($('#liveMsg'));
+  $('#liveForm button').textContent = on ? '+ Adicionar outro chat' : 'Conectar ao chat';
+  $('#liveForm').classList.toggle('hidden', LIVES.length >= MAX_LIVES);
   box.dataset.ready = 1;
 }
 $('#liveToggle').onclick = () => $('#livePanel').classList.add('open');
@@ -250,17 +271,26 @@ $('#liveForm').onsubmit = async e => {
   const slug = $('#liveInput').value.trim().toLowerCase().replace(/^.*kick\.com\//, '').replace(/[/?#].*$/, '').replace(/^@/, '');
   const msg = $('#liveMsg'), btn = $('#liveForm button');
   if (!/^[a-z0-9_-]{2,30}$/.test(slug)) { msg.textContent = 'Digite o nome do canal (ex.: gaules).'; return; }
+  if (LIVES.some(c => c.slug === slug)) { msg.textContent = 'Esse chat já está conectado.'; return; }
   btn.disabled = true; msg.textContent = 'Procurando o canal...';
   try {
     const ch = await liveLookup(slug);
     if (!ch) { msg.textContent = 'Canal não encontrado na Kick.'; return; }
+    if (LIVES.some(c => c.slug === ch.slug)) { msg.textContent = 'Esse chat já está conectado.'; return; }
     msg.textContent = 'Conectando ao chat...';
     if (!(await liveTest(ch))) { msg.textContent = 'Achei o canal, mas não consegui abrir o chat. Tente de novo em instantes.'; return; }
-    LIVE = ch; ls.set('live', LIVE); msg.textContent = ''; $('#livePanel').classList.remove('open'); livePanel(); home();
+    const first = !LIVE, wasOn = liveOn();
+    LIVES.push(ch); syncLive(); msg.textContent = ''; $('#liveInput').value = '';
+    livePanel();
+    if (wasOn) { liveStop(); liveStart(); }       // já estava em jogo: reconecta com o chat novo junto
+    window.copaChats && window.copaChats();
+    if (first && !window.copaActive?.()) home();
+    $('#livePanel').classList.add('open');
+    msg.textContent = `${ch.name} conectado. Quer juntar outra live? Digite o canal e adicione. Se não, é só fechar.`;
   } catch { msg.textContent = 'Não consegui falar com a Kick agora. Tente de novo.'; }
   finally { btn.disabled = false; }
 };
-$('#liveOffBtn').onclick = () => { liveStop(); LIVE = null; ls.set('live', null); livePanel(); home(); };
+$('#liveOffBtn').onclick = () => { liveStop(); LIVES = []; syncLive(); livePanel(); window.copaChats && window.copaChats(); if (!window.copaActive?.()) home(); };
 
 // ---------- apoie o projeto (pix) ----------
 $('#donateBtn').onclick = () => $('#donate').classList.remove('hidden');
@@ -504,20 +534,20 @@ $('#mute').onclick = () => { settings.muted = !settings.muted; if (clip && clip.
 // ---------- salvar + ranking do ano ----------
 async function save(j) {
   seq++; stopClip();
-  const chat = LIVE ? liveCounts() : null; liveStop();   // a votação do chat fecha quando o streamer salva
+  const chat = LIVE ? liveCounts() : null, real = LIVE ? liveCounts(true) : null; liveStop();   // a votação do chat fecha quando o streamer salva
   const y = YEARS[yi], prevI = prog.picks[y];
   const prev = prevI !== undefined ? CAT.years[y][prevI].k : null;
   prog.picks[y] = j; saveProg();
   let counts = null;
   try {
     const r = await fetch('/api/vote', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ cat: CAT.id, year: +y, song: CAT.years[y][j].k, prev, chat: chatKeys(y, chat) }) });
+      body: JSON.stringify({ cat: CAT.id, year: +y, song: CAT.years[y][j].k, prev, chat: chatKeys(y, real) }) });
     const d = await r.json(); counts = d.disabled || !d.counts ? null : byIndex(y, d.counts);
   } catch {}
   showResult(y, j, chat && Object.keys(chat).length ? chat : counts, !!(chat && Object.keys(chat).length));
 }
 function chatKeys(y, chat) {                     // votos do chat por música, para guardar no histórico do ano
-  if (!chat || !LIVE || LIVE.room === 'teste' || !Object.keys(chat).length) return undefined;   // o canal teste é de mentira
+  if (!chat || !LIVE || !Object.keys(chat).length) return undefined;   // (os canais de teste já ficam de fora)
   const o = {}; for (const [i, n] of Object.entries(chat)) if (n > 0 && CAT.years[y][i]) o[CAT.years[y][i].k] = n;
   return o;
 }
