@@ -208,8 +208,10 @@
 </section>
 
 <section id="scrDuel" class="screen hidden copa">
+ <div class="duel-wrap">
+ <div class="duel-main">
   <header class="duel-top">
-    <div class="duel-left"><button class="duel-exit" id="duelExit">← Sair</button><div class="duel-total hidden" id="duelTotal"></div></div>
+    <div class="duel-left"><button class="duel-exit" id="duelExit">← Sair</button></div>
     <div class="duel-head"><span class="duel-cup">Copa do Mundo das Músicas 2026</span><span class="round-pill" id="roundPill"></span></div>
     <div class="duel-prog"><i id="duelProg"></i></div>
   </header>
@@ -239,11 +241,17 @@
       <div class="ribbon">Classificada</div>
     </article>
   </div>
+ </div>
+ <aside class="duel-side">
+  <div class="cam-space" aria-hidden="true"></div>
+  <div class="duel-total hidden" id="duelTotal"></div>
   <section class="chat-board hidden" id="chatBoard">
     <div class="cb-top"><span class="cb-title"><i class="kick" aria-label="Kick"></i><span id="cbTitle">Chats conectados</span></span><span class="cb-state" id="cbState"></span></div>
     <div class="cb-row cb-head"><span class="cb-name">Chat</span><span class="cb-n a">Votos na 1</span><span class="cb-bar cb-names"><span id="cbHead1"></span><span id="cbHead2"></span></span><span class="cb-n b">Votos na 2</span><span class="cb-pick">Escolha</span></div>
     <div id="cbRows"></div>
   </section>
+ </aside>
+ </div>
   <div class="phase hidden" id="phase"><div class="ph-in"><span class="ph-k" id="phK"></span><span class="ph-t" id="phT"></span><span class="ph-s" id="phS"></span></div></div>
 </section>
 

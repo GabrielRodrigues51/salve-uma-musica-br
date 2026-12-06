@@ -1,6 +1,8 @@
 // Copa do Mundo das Músicas 2026 — mata-mata de 128 clipes do YouTube (aberta para todos)
 (() => {
   const ROUND = { 128: 'Rodada de 128', 64: 'Rodada de 64', 32: 'Rodada de 32', 16: 'Oitavas de final', 8: 'Quartas de final', 4: 'Semifinal', 2: 'Final' };
+  const PL = n => n === 16 || n === 8;                 // oitavas e quartas: plural
+  const ENC = n => `${ROUND[n]} ${PL(n) ? 'encerradas' : 'encerrada'}`;
   const NEXT = { 128: 'Rodada de 64', 64: 'Rodada de 32', 32: 'Oitavas de final', 16: 'Quartas de final', 8: 'Semifinal', 4: 'Final' };
   const cfg = Object.assign({ start: 30, auto: 0 }, ls.get('copa_cfg', {}));
   const PHASE = { 128: ['1ª fase', 'Rodada de 128', '64 confrontos'], 64: ['2ª fase', 'Rodada de 64', '32 confrontos'], 32: ['3ª fase', 'Rodada de 32', '16 confrontos'], 16: ['4ª fase', 'Oitavas de final', '8 confrontos'], 8: ['5ª fase', 'Quartas de final', '4 confrontos'], 4: ['6ª fase', 'Semifinal', '2 confrontos'], 2: ['Chegou a hora', 'A grande final', 'Só uma pode ser a campeã'] };
@@ -138,8 +140,9 @@
 
   // ---------- confronto ----------
   function cur() { return [st.cur[st.i], st.cur[st.i + 1]]; }
-  function phase(n, cb) {                             // animação de abertura de cada fase
-    const [k, t, sub] = PHASE[n], el = $('#phase');
+  function phase(n, cb) { const [k, t, sub] = PHASE[n]; overlay(k, t, sub, n === 2, cb); }   // animação de abertura de cada fase
+  function overlay(k, t, sub, fin, cb) {
+    const el = $('#phase'), n = fin ? 2 : 0;
     $('#phK').textContent = k; $('#phT').textContent = t; $('#phS').textContent = sub;
     el.classList.remove('hidden', 'out'); el.classList.toggle('final', n === 2);
     clearTimeout(phase.t1); clearTimeout(phase.t2);
@@ -292,7 +295,7 @@
     chats();
     $('#voteBtns').classList.add('hidden'); $('#voteClose').classList.add('hidden');
     const nb = $('#nextDuel'); nb.classList.remove('hidden');
-    nb.textContent = st.champ != null ? 'Ver a campeã →' : last ? `Fim da ${ROUND[st.cur.length]} →` : 'Próximo confronto →';
+    nb.textContent = st.champ != null ? 'Ver a campeã →' : last ? `Fim ${PL(st.cur.length) ? 'das' : 'da'} ${ROUND[st.cur.length]} →` : 'Próximo confronto →';
     if (cfg.auto) { clearTimeout(D.autoT); D.autoT = setTimeout(() => nb.click(), 6000); }
   }
   // ---------- ranking geral (todos os jogos do site) ----------
@@ -360,13 +363,16 @@
   function advance() {
     clearTimeout(D.autoT);
     if (st.champ != null) return end(true);
-    if (st.i >= st.cur.length) return roundDone();
+    if (st.i >= st.cur.length) {                       // passagem de fase: anuncia antes do resumo da rodada
+      leaveDuel(true); const n = st.cur.length;
+      return overlay(ENC(n), NEXT[n], `Próxima fase · ${n / 2} músicas seguem na Copa`, false, roundDone);
+    }
     duel(false, false);
   }
   function roundDone() {
     leaveDuel(true);
     const n = st.cur.length, w = st.next.slice();
-    $('#crBadge').textContent = ROUND[n] + ' encerrada';
+    $('#crBadge').textContent = ENC(n);
     $('#crTitle').textContent = `${w.length} músicas seguem na Copa`;
     $('#crSub').textContent = `Agora começa a ${NEXT[n]}. Os confrontos continuam escondidos até a hora.`;
     const H = st.hist.filter(h => h.n === n);
