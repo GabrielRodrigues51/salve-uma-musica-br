@@ -172,9 +172,27 @@
     <div class="menu">
       <button class="btn gold hidden" id="copaCont">Continuar</button>
       <button class="btn" id="copaNew">Iniciar Copa</button>
+      <button class="btn" id="copaRankBtn">Rankings</button>
       <button class="btn small-btn live-btn" id="copaLive"><i class="kick" aria-label="Kick"></i><span>Modo live</span></button>
     </div>
     <p class="cat-info">Os confrontos são sorteados. Ninguém vê o chaveamento antes: cada duelo só aparece na hora. No Modo live, você abre a votação quando quiser, com 30 ou 60 segundos.</p>
+  </div>
+</section>
+
+<section id="scrCopaRank" class="screen hidden copa">
+  <button class="icon close" id="rankBack" aria-label="Voltar">✕</button>
+  <div class="cpr">
+    <div class="copa-badge">Ranking geral</div>
+    <h2 class="cpr-t">Ranking da Copa 2026</h2>
+    <p class="cpr-sub" id="cprSub">Carregando…</p>
+    <div class="cpr-tabs" id="cprTabs">
+      <button data-t="esc" class="on">Mais escolhidas</button>
+      <button data-t="longe">Mais longe na Copa</button>
+      <button data-t="chat">Votos do chat</button>
+    </div>
+    <p class="cpr-help" id="cprHelp"></p>
+    <div class="cpr-filt" id="cprFilt"><button data-o="" class="on">Todas</button><button data-o="BR">Brasileiras</button><button data-o="INT">Internacionais</button></div>
+    <ol class="cpr-list" id="cprList"></ol>
   </div>
 </section>
 
@@ -235,7 +253,7 @@
     <div class="podium" id="podium"></div>
     <h3 class="path-title">Caminho até o título</h3>
     <ol class="path" id="champPath"></ol>
-    <div class="row-btns"><button class="btn gold" id="copaAgain">Novo sorteio</button><button class="btn" data-home>Início</button></div>
+    <div class="row-btns"><button class="btn gold" id="copaAgain">Novo sorteio</button><button class="btn" id="copaRankEnd">Rankings</button><button class="btn" data-home>Início</button></div>
   </div>
 </section>
 

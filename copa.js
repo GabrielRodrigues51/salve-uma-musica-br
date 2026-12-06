@@ -15,7 +15,7 @@
   const thumb = id => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
   const flag = s => s.o === 'BR' ? '🇧🇷 Brasil' : '🌎 Internacional';
 
-  const _show = show, COPA_SCR = ['scrCopa', 'scrDuel', 'scrCopaRound', 'scrCopaEnd'];
+  const _show = show, COPA_SCR = ['scrCopa', 'scrDuel', 'scrCopaRound', 'scrCopaEnd', 'scrCopaRank'];
   let vice = ls.get('copa_vice', true);               // visual Vice City (GTA VI) liga por padrão; dá para trocar pelo botão no canto
   show = id => {
     _show(id); const inCopa = COPA_SCR.includes(id);
@@ -28,7 +28,7 @@
 
   // ---------- senha ----------
   async function load(pw) {
-    const r = await fetch('/api/copa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pw: pw || '' }) });
+    const r = await fetch('/api/copa');
     if (!r.ok) return false;
     SONGS = (await r.json()).songs; return true;
   }
@@ -54,7 +54,7 @@
     } catch { $('#gateMsg').textContent = 'Não consegui conferir agora. Tente de novo.'; }
   };
   window.copaRoute = async a => {                      // #/copa (voltar/avançar do navegador ou link)
-    if (await ensure()) return a === 'campea' && st && st.champ != null ? end() : lobby(false);
+    if (await ensure()) return a === 'ranking' ? rank(false) : a === 'campea' && st && st.champ != null ? end() : lobby(false);
     MODE = null; home(); window.copaGate();
   };
 
@@ -91,7 +91,7 @@
   }
   $('#copaNew').onclick = () => {
     if (st && !st.champ && st.hist.length && !confirm('Começar um novo sorteio? O torneio atual será perdido.')) return;
-    st = { cur: shuffle(SONGS.map((_, i) => i)), next: [], i: 0, hist: [], champ: null }; save(); duel(true, true);
+    st = { gid: gid(), cur: shuffle(SONGS.map((_, i) => i)), next: [], i: 0, hist: [], champ: null }; save(); duel(true, true);
   };
   $('#copaCont').onclick = () => duel(true, st.i === 0);
   $('#copaLive').onclick = () => { MODE = null; home(); $('#livePanel').classList.add('open'); };
@@ -245,6 +245,7 @@
     hear(side);
     st.hist.push({ n: st.cur.length, a: D.a, b: D.b, w, va, vb, chat: !!LIVE && va + vb > 0 });
     st.next.push(w); st.i += 2;
+    report(st.cur.length, w, l, side === 'a' ? va : vb, side === 'a' ? vb : va);
     const last = st.i >= st.cur.length;
     if (last && st.next.length === 1) st.champ = w;
     save();
@@ -254,6 +255,57 @@
     nb.textContent = st.champ != null ? 'Ver a campeã →' : last ? `Fim da ${ROUND[st.cur.length]} →` : 'Próximo confronto →';
     if (cfg.auto) { clearTimeout(D.autoT); D.autoT = setTimeout(() => nb.click(), 6000); }
   }
+  // ---------- ranking geral (todos os jogos do site) ----------
+  function gid() { return Array.from(crypto.getRandomValues(new Uint8Array(9)), x => (x % 36).toString(36)).join(''); }
+  function report(n, w, l, va, vb) {
+    if (!st.gid) { st.gid = gid(); save(); }
+    fetch('/api/copa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+      body: JSON.stringify({ gid: st.gid, n, w, l, va: LIVE ? va : 0, vb: LIVE ? vb : 0 }) }).catch(() => {});
+  }
+  let RK = null, rkTab = 'esc', rkOrig = '', rkFrom = 'scrCopa';
+  const HELP = {
+    esc: 'Quantas vezes cada música foi escolhida num confronto, somando todos os jogos. Cada vitória é uma fase a mais na Copa.',
+    longe: 'Até onde cada música chega: títulos primeiro, depois finais, semifinais e quartas de final.',
+    chat: 'Votos que cada música recebeu dos chats das lives, somando todos os confrontos.',
+  };
+  async function rank(push) {
+    leaveDuel(true);
+    nav(location.pathname + '#/copa/ranking', push);
+    document.body.classList.remove('portal'); show('scrCopaRank');
+    $('#cprSub').textContent = 'Carregando…'; $('#cprList').innerHTML = '';
+    try { RK = await (await fetch('/api/copa?ranking=1')).json(); } catch { RK = null; }
+    drawRank();
+  }
+  function drawRank() {
+    $$('#cprTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === rkTab));
+    $$('#cprFilt button').forEach(b => b.classList.toggle('on', b.dataset.o === rkOrig));
+    $('#cprHelp').textContent = HELP[rkTab];
+    if (!RK || !RK.rows) { $('#cprSub').textContent = 'O ranking não carregou agora. Tente de novo em instantes.'; return; }
+    const tot = RK.rows.reduce((s, r) => s + r[1], 0);
+    $('#cprSub').textContent = `Somando todos os jogos do site: ${tot.toLocaleString('pt-BR')} ${tot === 1 ? 'confronto decidido' : 'confrontos decididos'} · ${RK.games.toLocaleString('pt-BR')} ${RK.games === 1 ? 'Copa jogada' : 'Copas jogadas'} até a final`;
+    // r = [índice, vitórias, confrontos, quartas, semis, finais, títulos, votos]
+    const key = { esc: r => [r[1], r[2] ? r[1] / r[2] : 0], longe: r => [r[6], r[5], r[4], r[3], r[1]], chat: r => [r[7]] }[rkTab];
+    const cmp = (x, y) => { const a = key(x), b = key(y); for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return b[i] - a[i]; return 0; };
+    const L = RK.rows.filter(r => SONGS[r[0]] && (!rkOrig || (rkOrig === 'BR' ? SONGS[r[0]].o === 'BR' : SONGS[r[0]].o !== 'BR'))).sort(cmp);
+    let pos = 0;
+    $('#cprList').innerHTML = L.map((r, i) => {
+      if (i === 0 || cmp(L[i - 1], r) !== 0) pos = i + 1;
+      const s = SONGS[r[0]], ap = r[2] ? Math.round(100 * r[1] / r[2]) : 0;
+      const big = rkTab === 'esc' ? [r[1], r[1] === 1 ? 'vitória' : 'vitórias'] : rkTab === 'longe' ? [r[6], r[6] === 1 ? 'título' : 'títulos'] : [r[7].toLocaleString('pt-BR'), r[7] === 1 ? 'voto' : 'votos'];
+      const det = rkTab === 'esc' ? `${r[2]} ${r[2] === 1 ? 'confronto' : 'confrontos'} · ${ap}% de aproveitamento`
+        : rkTab === 'longe' ? `${r[5]} ${r[5] === 1 ? 'final' : 'finais'} · ${r[4]} ${r[4] === 1 ? 'semifinal' : 'semifinais'} · ${r[3]}x nas quartas`
+        : `${r[1]} ${r[1] === 1 ? 'vitória' : 'vitórias'} em ${r[2]} ${r[2] === 1 ? 'confronto' : 'confrontos'}`;
+      return `<li class="${pos <= 3 ? 'top top' + pos : ''}"><span class="cp-pos">${pos}º</span><img src="${thumb(s.yt)}" alt="" loading="lazy">
+        <div class="cp-tx"><b>${esc(s.t)}</b><span>${esc(s.a)}</span><em class="cp-o ${s.o === 'BR' ? 'br' : 'int'}">${s.o === 'BR' ? 'Brasil' : 'Internacional'} · ${esc(s.g || '')}</em></div>
+        <div class="cp-num"><b>${big[0]}</b><span>${big[1]}</span><small>${det}</small></div></li>`;
+    }).join('');
+  }
+  $$('#cprTabs button').forEach(b => b.onclick = () => { rkTab = b.dataset.t; drawRank(); });
+  $$('#cprFilt button').forEach(b => b.onclick = () => { rkOrig = b.dataset.o; drawRank(); });
+  $('#copaRankBtn').onclick = () => { rkFrom = 'scrCopa'; rank(true); };
+  $('#copaRankEnd').onclick = () => { rkFrom = 'scrCopaEnd'; rank(true); };
+  $('#rankBack').onclick = () => rkFrom === 'scrCopaEnd' && st && st.champ != null ? end(false) : lobby(true);
+
   function advance() {
     clearTimeout(D.autoT);
     if (st.champ != null) return end(true);
